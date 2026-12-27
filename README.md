@@ -40,4 +40,4 @@ Privacy: [PRIVACY.md](PRIVACY.md).
 
 ---
 
-<sub>Created by IT Guy · [GitHub](https://github.com/nyorbee) · [Facebook](https://www.facebook.com/ajtiguy)</sub>
+<sub>Created by IT Guy · [itguy.com.pl](https://itguy.com.pl) · [GitHub](https://github.com/nyorbee) · [Facebook](https://www.facebook.com/ajtiguy)</sub>
