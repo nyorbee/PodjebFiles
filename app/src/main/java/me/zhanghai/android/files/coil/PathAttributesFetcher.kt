@@ -7,6 +7,8 @@ package me.zhanghai.android.files.coil
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.drawable.toDrawable
@@ -55,11 +57,13 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import okio.buffer
 import okio.source
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.util.Collections
 import me.zhanghai.android.files.provider.webdav.client.Client as WebDavClient
 import me.zhanghai.android.files.util.setDataSource as appSetDataSource
 
@@ -82,8 +86,10 @@ class PathAttributesFetcher(
         val (path, attributes) = data
         val (width, height) = options.size
         // @see android.provider.MediaStore.ThumbnailConstants.MINI_SIZE
-        val isThumbnail = width is Dimension.Pixels && width.px <= 512
-            && height is Dimension.Pixels && height.px <= 384
+        // Podjebfiles: the grid is larger than that on many phones, but remote files still need the
+        // cheap way there. The image viewer asks for the original size, which isn't in pixels.
+        val isThumbnail = width is Dimension.Pixels && height is Dimension.Pixels
+            && ((width.px <= 512 && height.px <= 384) || path.isRemotePath)
         if (isThumbnail) {
             width as Dimension.Pixels
             height as Dimension.Pixels
@@ -122,6 +128,9 @@ class PathAttributesFetcher(
         mimeType: MimeType
     ): FetchResult? {
         RemoteThumbnailCache.get(path, attributes)?.let { return createCachedResult(it, path) }
+        if (mimeType.isVideo) {
+            return fetchRemoteVideoThumbnail(path, attributes)
+        }
         // Only read a few files at a time so that we don't choke the server.
         return remoteThumbnailSemaphore.withPermit {
             // M4A files have the same MIME type here, but not the same tag.
@@ -141,6 +150,39 @@ class PathAttributesFetcher(
                     fetchContent(true)
                 }
             }
+        }
+    }
+
+    // Videos have a separate permit, so that a slow one doesn't hold up covers and photos.
+    private suspend fun fetchRemoteVideoThumbnail(
+        path: Path,
+        attributes: BasicFileAttributes
+    ): FetchResult? {
+        val key = path.toUri().toString()
+        if (key in failedRemoteVideos) {
+            return null
+        }
+        return remoteVideoThumbnailSemaphore.withPermit {
+            val preview = getNextcloudPreview(path)
+            if (preview != null) {
+                return@withPermit createCachedResult(
+                    RemoteThumbnailCache.put(path, attributes, preview), path
+                )
+            }
+            val result = fetchContent(true)
+            if (result == null) {
+                // Don't try again until the app is restarted.
+                failedRemoteVideos += key
+            } else if (result is DrawableResult) {
+                val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
+                if (bitmap != null) {
+                    val outputStream = ByteArrayOutputStream()
+                    if (bitmap.compress(Bitmap.CompressFormat.JPEG, 85, outputStream)) {
+                        RemoteThumbnailCache.put(path, attributes, outputStream.toByteArray())
+                    }
+                }
+            }
+            result
         }
     }
 
@@ -270,6 +312,9 @@ class PathAttributesFetcher(
         private const val MIME_TYPE_MP3 = "audio/mpeg"
 
         private val remoteThumbnailSemaphore = Semaphore(MAX_REMOTE_THUMBNAIL_COUNT)
+        private val remoteVideoThumbnailSemaphore = Semaphore(1)
+
+        private val failedRemoteVideos = Collections.synchronizedSet(mutableSetOf<String>())
     }
 
     class Factory(private val context: Context) : Fetcher.Factory<Pair<Path, BasicFileAttributes>> {

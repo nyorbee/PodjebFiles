@@ -194,4 +194,10 @@ object Settings {
             R.string.pref_key_read_remote_media_for_thumbnail,
             R.bool.pref_default_value_read_remote_media_for_thumbnail
         )
+
+    val READ_REMOTE_VIDEO_FOR_THUMBNAIL: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_read_remote_video_for_thumbnail,
+            R.bool.pref_default_value_read_remote_video_for_thumbnail
+        )
 }

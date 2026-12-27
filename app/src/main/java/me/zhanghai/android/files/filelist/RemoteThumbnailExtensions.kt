@@ -8,12 +8,16 @@ package me.zhanghai.android.files.filelist
 
 import java8.nio.file.Path
 import me.zhanghai.android.files.file.MimeType
-import me.zhanghai.android.files.file.isMedia
+import me.zhanghai.android.files.file.isAudio
+import me.zhanghai.android.files.file.isVideo
 import me.zhanghai.android.files.provider.ftp.isFtpPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.valueCompat
 
 fun Path.shouldReadRemoteFileForThumbnail(mimeType: MimeType): Boolean =
     // FTP doesn't support random access and requires one connection per parallel read.
-    !isFtpPath && Settings.READ_REMOTE_FILES_FOR_THUMBNAIL.valueCompat
-        && (!mimeType.isMedia || Settings.READ_REMOTE_MEDIA_FOR_THUMBNAIL.valueCompat)
+    !isFtpPath && Settings.READ_REMOTE_FILES_FOR_THUMBNAIL.valueCompat && when {
+        mimeType.isAudio -> Settings.READ_REMOTE_MEDIA_FOR_THUMBNAIL.valueCompat
+        mimeType.isVideo -> Settings.READ_REMOTE_VIDEO_FOR_THUMBNAIL.valueCompat
+        else -> true
+    }

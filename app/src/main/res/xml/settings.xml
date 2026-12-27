@@ -122,5 +122,12 @@
             android:defaultValue="@bool/pref_default_value_read_remote_media_for_thumbnail"
             android:dependency="@string/pref_key_read_remote_files_for_thumbnail"
             android:summary="@string/settings_read_remote_media_for_thumbnail_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_read_remote_video_for_thumbnail"
+            android:title="@string/settings_read_remote_video_for_thumbnail_title"
+            android:defaultValue="@bool/pref_default_value_read_remote_video_for_thumbnail"
+            android:dependency="@string/pref_key_read_remote_files_for_thumbnail"
+            android:summary="@string/settings_read_remote_video_for_thumbnail_summary" />
     </PreferenceCategory>
 </PreferenceScreen>

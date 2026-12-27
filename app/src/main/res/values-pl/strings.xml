@@ -740,8 +740,10 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">Pokaż miniaturę dokumentów PDF</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">Może spowodować niestabilność aplikacji w starszych wersjach systemu Android</string>
     <string name="settings_read_remote_files_for_thumbnail_title">Odczytaj zdalne pliki w celu uzyskania miniatury</string>
-    <string name="settings_read_remote_media_for_thumbnail_title">Zdalne okładki i klatki wideo</string>
-    <string name="settings_read_remote_media_for_thumbnail_summary">Czytaj też zdalne pliki audio i wideo, żeby pokazać ich miniatury. Przy dużych plikach może to trwać.</string>
+    <string name="settings_read_remote_media_for_thumbnail_title">Zdalne okładki plików audio</string>
+    <string name="settings_read_remote_media_for_thumbnail_summary">Czytaj też zdalne pliki audio, żeby pokazać ich okładki.</string>
+    <string name="settings_read_remote_video_for_thumbnail_title">Zdalne klatki z filmów</string>
+    <string name="settings_read_remote_video_for_thumbnail_summary">Czytaj też zdalne filmy, żeby pokazać ich miniatury. Przy dużych plikach trwa to długo i zużywa dużo danych.</string>
 
     <string name="about_title">O aplikacji</string>
     <string name="about_version_title">Wersja</string>

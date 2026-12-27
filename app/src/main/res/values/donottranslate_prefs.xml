@@ -92,4 +92,6 @@
     <bool name="pref_default_value_read_remote_files_for_thumbnail">true</bool>
     <string name="pref_key_read_remote_media_for_thumbnail">key_read_remote_media_for_thumbnail</string>
     <bool name="pref_default_value_read_remote_media_for_thumbnail">false</bool>
+    <string name="pref_key_read_remote_video_for_thumbnail">key_read_remote_video_for_thumbnail</string>
+    <bool name="pref_default_value_read_remote_video_for_thumbnail">false</bool>
 </resources>

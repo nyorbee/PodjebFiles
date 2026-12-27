@@ -42,7 +42,8 @@ Checklist for merging a new Material Files release: everything here must still b
 | WebDAV timeouts: 15 s connect, 60 s read / write | `provider/webdav/client/Client.kt` |
 | At most 3 remote thumbnails at a time, images downloaded to the cache first | `PathAttributesFetcher.kt` |
 | Fast remote thumbnails (1.2): MP3 cover from the ID3 tag at the beginning of the file, Nextcloud previews for the rest, cache of 64 MB | `Id3CoverReader.kt`, `RemoteThumbnailCache.kt`, `ChunkedRangeInputStream.kt`, `Client.kt`, `PathAttributesFetcher.kt` |
-| Separate switch for remote audio / video (key `key_read_remote_media_for_thumbnail`, default off) | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
+| Remote files in the grid use the same way as in the list (upstream only up to 512 x 384 px) (1.2.1) | `PathAttributesFetcher.kt` |
+| Separate switches for remote audio (key `key_read_remote_media_for_thumbnail`) and video (key `key_read_remote_video_for_thumbnail`, 1.2.1), both default off | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
 
 ## Test checklist

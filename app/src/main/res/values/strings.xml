@@ -809,8 +809,10 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">Show thumbnail for PDF documents</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">Might make the app unstable on older versions of Android</string>
     <string name="settings_read_remote_files_for_thumbnail_title">Read remote files for thumbnail</string>
-    <string name="settings_read_remote_media_for_thumbnail_title">Remote covers and video frames</string>
-    <string name="settings_read_remote_media_for_thumbnail_summary">Also read remote audio and video files for their thumbnails. This can be slow with large files.</string>
+    <string name="settings_read_remote_media_for_thumbnail_title">Remote audio covers</string>
+    <string name="settings_read_remote_media_for_thumbnail_summary">Also read remote audio files for their covers.</string>
+    <string name="settings_read_remote_video_for_thumbnail_title">Remote video frames</string>
+    <string name="settings_read_remote_video_for_thumbnail_summary">Also read remote videos for their thumbnails. This is slow and uses a lot of data with large files.</string>
 
     <string name="about_title">About</string>
     <string name="about_version_title">Version</string>
