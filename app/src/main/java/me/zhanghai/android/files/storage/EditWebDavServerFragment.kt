@@ -6,6 +6,7 @@
 package me.zhanghai.android.files.storage
 
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.LayoutInflater
@@ -17,6 +18,9 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanIntentResult
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
@@ -47,6 +51,9 @@ class EditWebDavServerFragment : Fragment() {
     private val viewModel by viewModels { { EditWebDavServerViewModel() } }
 
     private lateinit var binding: EditWebdavServerFragmentBinding
+
+    private val scanQrCodeLauncher =
+        registerForActivityResult(ScanContract()) { onQrCodeScanned(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +88,9 @@ class EditWebDavServerFragment : Fragment() {
             )
         }
 
+        binding.scanQrCodeButton.isVisible = requireContext().packageManager
+            .hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        binding.scanQrCodeButton.setOnClickListener { scanQrCode() }
         binding.hostEdit.hideTextInputLayoutErrorOnTextChange(binding.hostLayout)
         binding.hostEdit.doAfterTextChanged { updateNamePlaceholder() }
         binding.portEdit.hideTextInputLayoutErrorOnTextChange(binding.portLayout)
@@ -167,6 +177,39 @@ class EditWebDavServerFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun scanQrCode() {
+        scanQrCodeLauncher.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(getString(R.string.storage_edit_webdav_server_scan_qr_code_prompt))
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+        )
+    }
+
+    private fun onQrCodeScanned(result: ScanIntentResult) {
+        // This is null when the user went back or denied the camera permission.
+        val text = result.contents ?: return
+        val qrCode = NextcloudLoginQrCode.parse(text)
+        if (qrCode == null) {
+            showToast(
+                if (NextcloudLoginQrCode.isOneTime(text)) {
+                    R.string.storage_edit_webdav_server_scan_qr_code_error_one_time
+                } else {
+                    R.string.storage_edit_webdav_server_scan_qr_code_error_invalid
+                }
+            )
+            return
+        }
+        protocol = if (qrCode.isHttps) Protocol.DAVS else Protocol.DAV
+        binding.hostEdit.setText(qrCode.host)
+        binding.portEdit.setText(qrCode.port?.toString().orEmpty())
+        binding.pathEdit.setText(qrCode.path)
+        authenticationType = AuthenticationType.PASSWORD
+        binding.usernameEdit.setText(qrCode.username)
+        binding.passwordEdit.setText(qrCode.password)
     }
 
     private fun updateNamePlaceholder() {

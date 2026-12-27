@@ -22,8 +22,8 @@ android {
         targetSdk 36
         // Podjebfiles: own version numbers. UPSTREAM_VERSION_CODE is the versionCode of the Material
         // Files version we are based on, and is what AppUpgrader.kt compares against.
-        versionCode 100
-        versionName '1.0 (Material Files 1.7.5)'
+        versionCode 101
+        versionName '1.1 (Material Files 1.7.5)'
         buildConfigField 'int', 'UPSTREAM_VERSION_CODE', '40'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'
         buildConfigField 'String', 'FILE_PROVIDIER_AUTHORITY', 'APPLICATION_ID + ".file_provider"'
@@ -152,6 +152,8 @@ dependencies {
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk18on'
     }
     implementation "org.bouncycastle:bcpkix-jdk15to18:$bouncy_castle_version"
+    // Podjebfiles: QR code scanner that doesn't need Google Play Services.
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'com.leinardi.android:speed-dial:3.3.0'
     implementation ('com.rapid7.client:dcerpc:0.12.13') {
         // SMBJ-RPC depends on the JRE flavor of Guava which targets Java 8.

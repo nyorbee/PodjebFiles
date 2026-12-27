@@ -60,6 +60,14 @@
                     android:animateLayoutChanges="true"
                     android:orientation="vertical">
 
+                    <Button
+                        android:id="@+id/scanQrCodeButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="@string/storage_edit_webdav_server_scan_qr_code"
+                        style="?materialButtonOutlinedStyle" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/hostLayout"
                         android:layout_width="match_parent"

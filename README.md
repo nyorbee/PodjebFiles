@@ -9,6 +9,7 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 ## Changes compared to Material Files
 
 - **Whole file names in the list** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
+- **Add Nextcloud with a QR code** – in the WebDAV server form, scan the QR code that Nextcloud shows for a new app password (*Settings → Security*), and address, path, login and password are filled in. The camera is only used for this.
 - **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers (e.g. Nextcloud).
 - **Remote thumbnails don't choke the server** – at most 2 remote files are read at a time.
 - **Separate switch for covers and video frames** – Settings → Behavior → *Remote covers and video frames*. Off by default, so remote photos have thumbnails, but large audio and video files aren't read just to show a cover.

@@ -651,6 +651,10 @@
     <string name="storage_edit_smb_server_connect_and_add">Connect and add</string>
     <string name="storage_edit_smb_server_add">Add</string>
     <string name="storage_edit_webdav_server_title_edit">Edit WebDAV server</string>
+    <string name="storage_edit_webdav_server_scan_qr_code">Scan Nextcloud QR code</string>
+    <string name="storage_edit_webdav_server_scan_qr_code_prompt">Scan the QR code of a new app password in Nextcloud</string>
+    <string name="storage_edit_webdav_server_scan_qr_code_error_invalid">This isn’t a Nextcloud login QR code</string>
+    <string name="storage_edit_webdav_server_scan_qr_code_error_one_time">This is a one-time code. Create an app password in Nextcloud and scan its QR code.</string>
     <string name="storage_edit_webdav_server_title_add">Add WebDAV server</string>
     <string name="storage_edit_webdav_server_host">Hostname</string>
     <string name="storage_edit_webdav_server_host_error_empty">Enter a hostname</string>

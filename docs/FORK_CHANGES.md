@@ -38,6 +38,7 @@ Checklist for merging a new Material Files release: everything here must still b
 | Change | Files |
 |---|---|
 | File name lines in the list (key `key_file_name_lines`, default whole name) | `FileNameLines.kt`, `FileListAdapter.kt`, `FileListFragment.kt`, `file_item_list.xml`, `Settings.kt`, `xml/settings.xml` |
+| Nextcloud QR code in the WebDAV server form (1.1), adds the `CAMERA` permission and the `zxing-android-embedded` library | `NextcloudLoginQrCode.kt`, `EditWebDavServerFragment.kt`, `edit_webdav_server_fragment.xml`, `AndroidManifest.xml`, `app/build.gradle`, `raw/licenses.xml` |
 | WebDAV timeouts: 15 s connect, 60 s read / write | `provider/webdav/client/Client.kt` |
 | At most 2 remote thumbnails at a time, images downloaded to the cache first | `PathAttributesFetcher.kt` |
 | Separate switch for remote audio / video (key `key_read_remote_media_for_thumbnail`, default off) | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
@@ -51,4 +52,5 @@ Checklist for merging a new Material Files release: everything here must still b
 - [ ] Nextcloud folder with photos: thumbnails appear, fast scrolling is fine
 - [ ] Long names: all four options, and the fast scroller on a list with names of different lengths
 - [ ] Local thumbnails (photos, MP3, APK) still work
+- [ ] Add WebDAV server → scan the QR code of a Nextcloud app password, in portrait; deny the camera permission once
 - [ ] Shizuku: Android/data opens
