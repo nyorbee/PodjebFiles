@@ -8,16 +8,41 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 
 ## Changes compared to Material Files
 
-- **Whole file names in the list** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
-- **Add Nextcloud with a QR code** – in the WebDAV server form, scan the QR code that Nextcloud shows for a new app password (*Settings → Security*), and address, path, login and password are filled in. The camera is only used for this.
-- **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers (e.g. Nextcloud).
-- **Fast remote thumbnails** – covers of remote MP3 files are read with one short request instead of many, photos on Nextcloud use the thumbnails made by the server, and both are remembered on the device. At most 3 files are read at a time, so the server isn't choked.
-- **Separate switches for audio covers and video frames** – Settings → Behavior → *Remote audio covers* and *Remote video frames*. Both off by default. Videos are read one at a time, so they don't hold up covers and photos.
+### Nextcloud and other servers
+- **Add Nextcloud with a QR code** – no typing of addresses and app passwords, see [below](#adding-nextcloud-with-a-qr-code).
+- **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers.
 - **Readable server errors** – "The server didn't respond in time" instead of a cut-off `java8.nio.file.FileSystemException…`.
+
+### Thumbnails of remote files
+- **Fast covers of MP3 files** – only the beginning of the file is read, where the cover is, instead of many 1 MB pieces from the whole file. The size of the file doesn't matter.
+- **Fast photo thumbnails on Nextcloud** – the server is asked for a ready thumbnail. The whole photo is only downloaded if there is none.
+- **Remembered on the device** – a thumbnail is only fetched once, also when switching between list and grid. The cache takes up to about 64 MB, the thumbnails not used for the longest time are removed first. *Clear cache* in Android's app settings removes them all.
+- **The server isn't choked** – at most 3 remote files are read at a time, and videos one by one.
+- **Works the same in the grid** – on many phones the original reads whole remote files there, without any limit.
+- **Separate switches** in Settings → Behavior:
+
+| Setting | What it does | Default |
+|---|---|---|
+| Read remote files for thumbnail | Main switch, remote photos | on |
+| Remote audio covers | Covers of remote audio files | off |
+| Remote video frames | Frames of remote videos – slow, uses a lot of data | off |
+
+### File list
+- **Whole file names** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
+
+### Name, look, privacy
+- Name **Podjebfiles**, application ID `pl.nyorbee.podjebfiles`, own pixel-art icon, own About screen.
 - **No Firebase** – analytics and crash reporting are removed.
-- **Name and look** – name Podjebfiles, application ID `pl.nyorbee.podjebfiles`, own pixel-art icon, own About screen.
 
 The full list with files is in [docs/FORK_CHANGES.md](docs/FORK_CHANGES.md).
+
+## Adding Nextcloud with a QR code
+
+1. In Nextcloud in a browser: **Settings → Security**, create a new app password and choose **Show QR code for mobile apps**.
+2. In Podjebfiles: menu → **Add storage** → **WebDAV server** → **Scan Nextcloud QR code**.
+3. Address, path, login and password are filled in. Tap **Connect and add**.
+
+The scanner works without Google services, and the camera is only used for this. If you log in to Nextcloud with an e-mail address, replace it in the path with your user name.
 
 ## Installing
 
