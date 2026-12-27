@@ -6,6 +6,15 @@
 
 Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhanghai/MaterialFiles/commit/93c333960aa897836ba3f215a19d0cb0de494db1), October 2026).
 
+<p>
+  <img src="docs/screenshots/list.png" width="24%" alt="File list with whole names and covers of remote MP3 files">
+  <img src="docs/screenshots/grid.png" width="24%" alt="Grid with thumbnails of remote photos">
+  <img src="docs/screenshots/webdav-qr.png" width="24%" alt="Adding Nextcloud with a QR code">
+  <img src="docs/screenshots/settings.png" width="24%" alt="Settings of remote thumbnails">
+</p>
+
+<sub>Illustrations with made-up files, drawn after the app's screens. Colors depend on your wallpaper and settings.</sub>
+
 ## Changes compared to Material Files
 
 ### Nextcloud and other servers
