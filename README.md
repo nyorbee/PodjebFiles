@@ -11,8 +11,8 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 - **Whole file names in the list** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
 - **Add Nextcloud with a QR code** – in the WebDAV server form, scan the QR code that Nextcloud shows for a new app password (*Settings → Security*), and address, path, login and password are filled in. The camera is only used for this.
 - **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers (e.g. Nextcloud).
-- **Remote thumbnails don't choke the server** – at most 2 remote files are read at a time.
-- **Separate switch for covers and video frames** – Settings → Behavior → *Remote covers and video frames*. Off by default, so remote photos have thumbnails, but large audio and video files aren't read just to show a cover.
+- **Fast remote thumbnails** – covers of remote MP3 files are read with one short request instead of many, photos on Nextcloud use the thumbnails made by the server, and both are remembered on the device. At most 3 files are read at a time, so the server isn't choked.
+- **Separate switch for covers and video frames** – Settings → Behavior → *Remote covers and video frames*. Off by default, so remote photos have thumbnails, but large audio and video files aren't read unless you want it.
 - **Readable server errors** – "The server didn't respond in time" instead of a cut-off `java8.nio.file.FileSystemException…`.
 - **No Firebase** – analytics and crash reporting are removed.
 - **Name and look** – name Podjebfiles, application ID `pl.nyorbee.podjebfiles`, own pixel-art icon, own About screen.

@@ -40,7 +40,8 @@ Checklist for merging a new Material Files release: everything here must still b
 | File name lines in the list (key `key_file_name_lines`, default whole name) | `FileNameLines.kt`, `FileListAdapter.kt`, `FileListFragment.kt`, `file_item_list.xml`, `Settings.kt`, `xml/settings.xml` |
 | Nextcloud QR code in the WebDAV server form (1.1), adds the `CAMERA` permission and the `zxing-android-embedded` library | `NextcloudLoginQrCode.kt`, `ScanQrCodeActivity.kt` (every activity must extend `AppActivity`, the library's own one crashes the app), `scan_qr_code_activity.xml`, `EditWebDavServerFragment.kt`, `edit_webdav_server_fragment.xml`, `AndroidManifest.xml`, `app/build.gradle`, `raw/licenses.xml` |
 | WebDAV timeouts: 15 s connect, 60 s read / write | `provider/webdav/client/Client.kt` |
-| At most 2 remote thumbnails at a time, images downloaded to the cache first | `PathAttributesFetcher.kt` |
+| At most 3 remote thumbnails at a time, images downloaded to the cache first | `PathAttributesFetcher.kt` |
+| Fast remote thumbnails (1.2): MP3 cover from the ID3 tag at the beginning of the file, Nextcloud previews for the rest, cache of 64 MB | `Id3CoverReader.kt`, `RemoteThumbnailCache.kt`, `ChunkedRangeInputStream.kt`, `Client.kt`, `PathAttributesFetcher.kt` |
 | Separate switch for remote audio / video (key `key_read_remote_media_for_thumbnail`, default off) | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
 

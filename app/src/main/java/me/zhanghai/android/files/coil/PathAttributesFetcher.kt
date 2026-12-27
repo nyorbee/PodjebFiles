@@ -36,6 +36,7 @@ import me.zhanghai.android.files.file.isPdf
 import me.zhanghai.android.files.file.isVideo
 import me.zhanghai.android.files.file.lastModifiedInstant
 import me.zhanghai.android.files.filelist.isRemotePath
+import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.filelist.shouldReadRemoteFileForThumbnail
 import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.newInputStream
@@ -58,6 +59,8 @@ import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import me.zhanghai.android.files.provider.webdav.client.Client as WebDavClient
 import me.zhanghai.android.files.util.setDataSource as appSetDataSource
 
 class PathAttributesKeyer : Keyer<Pair<Path, BasicFileAttributes>> {
@@ -106,11 +109,63 @@ class PathAttributesFetcher(
                 if (!path.shouldReadRemoteFileForThumbnail(mimeType)) {
                     error("Cannot read $path for thumbnail")
                 }
-                // Podjebfiles: only read a few files at a time so that we don't choke the server.
-                return remoteThumbnailSemaphore.withPermit { fetchContent(true) }
+                return fetchRemoteThumbnail(path, attributes, mimeType)
             }
         }
         return fetchContent(false)
+    }
+
+    // Podjebfiles: use the cheapest way to get a thumbnail, and only do it once for a file.
+    private suspend fun fetchRemoteThumbnail(
+        path: Path,
+        attributes: BasicFileAttributes,
+        mimeType: MimeType
+    ): FetchResult? {
+        RemoteThumbnailCache.get(path, attributes)?.let { return createCachedResult(it, path) }
+        // Only read a few files at a time so that we don't choke the server.
+        return remoteThumbnailSemaphore.withPermit {
+            // M4A files have the same MIME type here, but not the same tag.
+            if (mimeType.value == MIME_TYPE_MP3 && path.name.endsWith(".mp3", true)) {
+                val inputStream = openFirstPart(path)
+                val cover = try {
+                    Id3CoverReader.read(inputStream)
+                } finally {
+                    inputStream.close()
+                }
+                createCachedResult(RemoteThumbnailCache.put(path, attributes, cover), path)
+            } else {
+                val preview = getNextcloudPreview(path)
+                if (preview != null) {
+                    createCachedResult(RemoteThumbnailCache.put(path, attributes, preview), path)
+                } else {
+                    fetchContent(true)
+                }
+            }
+        }
+    }
+
+    private fun createCachedResult(file: File, path: Path): FetchResult? {
+        if (file.length() == 0L) {
+            return null
+        }
+        return SourceResult(
+            ImageSource(file.toOkioPath(), FileSystem.SYSTEM, null, null), null, path.dataSource
+        )
+    }
+
+    private fun openFirstPart(path: Path): InputStream =
+        if (path is WebDavClient.Path) WebDavClient.getFirstPart(path) else path.newInputStream()
+
+    private fun getNextcloudPreview(path: Path): ByteArray? {
+        if (path !is WebDavClient.Path) {
+            return null
+        }
+        return try {
+            WebDavClient.getNextcloudPreview(path, NEXTCLOUD_PREVIEW_SIZE)
+        } catch (e: IOException) {
+            e.printStackTrace()
+            null
+        }
     }
 
     private suspend fun fetchContent(isRemoteThumbnail: Boolean): FetchResult? {
@@ -148,6 +203,9 @@ class PathAttributesFetcher(
                     null
                 }
                 if (embeddedPicture != null) {
+                    if (isRemoteThumbnail) {
+                        RemoteThumbnailCache.put(path, attributes, embeddedPicture)
+                    }
                     return SourceResult(
                         ImageSource(
                             embeddedPicture.inputStream().source().buffer(), options.context
@@ -207,7 +265,9 @@ class PathAttributesFetcher(
     }
 
     companion object {
-        private const val MAX_REMOTE_THUMBNAIL_COUNT = 2
+        private const val MAX_REMOTE_THUMBNAIL_COUNT = 3
+        private const val NEXTCLOUD_PREVIEW_SIZE = 512
+        private const val MIME_TYPE_MP3 = "audio/mpeg"
 
         private val remoteThumbnailSemaphore = Semaphore(MAX_REMOTE_THUMBNAIL_COUNT)
     }

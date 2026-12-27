@@ -47,6 +47,7 @@ import okhttp3.Route
 object Client {
     private const val CONNECT_TIMEOUT_SECONDS = 15L
     private const val READ_WRITE_TIMEOUT_SECONDS = 60L
+    private const val FIRST_PART_CHUNK_SIZE = 256 * 1024
 
     private val FILE_PROPERTIES = arrayOf(
         ResourceType.NAME,
@@ -140,6 +141,63 @@ object Client {
         } catch (e: IOException) {
             throw e.toDavException()
         }
+
+    /** For reading only the first part of a file, see [ChunkedRangeInputStream]. */
+    fun getFirstPart(path: Path): InputStream =
+        ChunkedRangeInputStream(FIRST_PART_CHUNK_SIZE) { offset, size ->
+            DavResource(getClient(path.authority), path.url)
+                .getRangeCompat("*/*", offset, size, null)
+        }
+
+    /**
+     * Let Nextcloud make the thumbnail. It keeps the thumbnails on the server as well.
+     *
+     * @return `null` if this isn't Nextcloud or it has no thumbnail for this file
+     */
+    @Throws(IOException::class)
+    fun getNextcloudPreview(path: Path, size: Int): ByteArray? {
+        val url = getNextcloudPreviewUrl(path.url, size) ?: return null
+        val request = Request.Builder().get().url(url).header("OCS-APIRequest", "true").build()
+        getClient(path.authority).newCall(request).execute().use { response ->
+            val body = response.body
+            if (response.code != HttpURLConnection.HTTP_OK || body == null
+                || body.contentType()?.type != "image") {
+                return null
+            }
+            return body.bytes()
+        }
+    }
+
+    private fun getNextcloudPreviewUrl(url: HttpUrl, size: Int): HttpUrl? {
+        val segments = url.pathSegments
+        val index = segments.indexOf("remote.php")
+        if (index == -1) {
+            return null
+        }
+        val fileSegments = when (segments.getOrNull(index + 1)) {
+            // remote.php/dav/files/USER/...
+            "dav" ->
+                if (segments.getOrNull(index + 2) == "files") segments.drop(index + 4) else null
+            // remote.php/webdav/...
+            "webdav" -> segments.drop(index + 2)
+            else -> null
+        }
+        if (fileSegments.isNullOrEmpty()) {
+            return null
+        }
+        val builder = url.newBuilder().encodedPath("/")
+        for (segment in segments.take(index)) {
+            builder.addPathSegment(segment)
+        }
+        return builder
+            .addPathSegments("index.php/core/preview.png")
+            .addQueryParameter("file", "/" + fileSegments.joinToString("/"))
+            .addQueryParameter("x", size.toString())
+            .addQueryParameter("y", size.toString())
+            .addQueryParameter("a", "1")
+            .addQueryParameter("forceIcon", "0")
+            .build()
+    }
 
     @Throws(DavException::class)
     fun findCollectionMembers(path: Path): List<Path> =

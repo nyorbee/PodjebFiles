@@ -6,6 +6,8 @@ The app only connects to the servers you add yourself (FTP, SFTP, SMB, WebDAV) a
 
 The camera is only used when you scan a Nextcloud QR code. The picture is processed on your device and not saved.
 
+Thumbnails of remote files are kept in the app's cache on your device. You can delete them with *Clear cache* in Android's app settings.
+
 Server addresses, logins, passwords and settings are stored on your device. Android's own backup, if you have it turned on, may include the app's data.
 
 Podjebfiles is based on [Material Files](https://github.com/zhanghai/MaterialFiles) by Hai Zhang.
