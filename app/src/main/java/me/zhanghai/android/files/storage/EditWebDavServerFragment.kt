@@ -18,6 +18,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
+import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanIntentResult
 import com.journeyapps.barcodescanner.ScanOptions
@@ -182,6 +183,7 @@ class EditWebDavServerFragment : Fragment() {
     private fun scanQrCode() {
         scanQrCodeLauncher.launch(
             ScanOptions()
+                .setCaptureActivity(ScanQrCodeActivity::class.java)
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 .setPrompt(getString(R.string.storage_edit_webdav_server_scan_qr_code_prompt))
                 .setBeepEnabled(false)
@@ -190,8 +192,16 @@ class EditWebDavServerFragment : Fragment() {
     }
 
     private fun onQrCodeScanned(result: ScanIntentResult) {
-        // This is null when the user went back or denied the camera permission.
-        val text = result.contents ?: return
+        val text = result.contents
+        if (text == null) {
+            // The user went back or denied the camera permission.
+            val isCameraPermissionMissing = result.originalIntent
+                ?.getBooleanExtra(Intents.Scan.MISSING_CAMERA_PERMISSION, false) ?: false
+            if (isCameraPermissionMissing) {
+                showToast(R.string.storage_edit_webdav_server_scan_qr_code_error_permission)
+            }
+            return
+        }
         val qrCode = NextcloudLoginQrCode.parse(text)
         if (qrCode == null) {
             showToast(

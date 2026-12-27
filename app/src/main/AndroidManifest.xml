@@ -410,12 +410,16 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
-        <!-- Podjebfiles: the library only allows landscape by default. -->
+        <!-- Podjebfiles: replaces CaptureActivity, which would crash in this app. -->
+        <activity
+            android:name="me.zhanghai.android.files.storage.ScanQrCodeActivity"
+            android:exported="false"
+            android:label="@string/storage_edit_webdav_server_scan_qr_code"
+            android:theme="@style/Theme.MaterialFiles" />
+
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
-            android:screenOrientation="fullSensor"
-            tools:ignore="DiscouragedApi"
-            tools:replace="android:screenOrientation" />
+            tools:node="remove" />
 
         <receiver android:name="me.zhanghai.android.files.filejob.FileJobReceiver" />
 

@@ -655,6 +655,7 @@
     <string name="storage_edit_webdav_server_scan_qr_code_prompt">Scan the QR code of a new app password in Nextcloud</string>
     <string name="storage_edit_webdav_server_scan_qr_code_error_invalid">This isn’t a Nextcloud login QR code</string>
     <string name="storage_edit_webdav_server_scan_qr_code_error_one_time">This is a one-time code. Create an app password in Nextcloud and scan its QR code.</string>
+    <string name="storage_edit_webdav_server_scan_qr_code_error_permission">Scanning needs the camera permission. You can allow it in Android’s app settings.</string>
     <string name="storage_edit_webdav_server_title_add">Add WebDAV server</string>
     <string name="storage_edit_webdav_server_host">Hostname</string>
     <string name="storage_edit_webdav_server_host_error_empty">Enter a hostname</string>
