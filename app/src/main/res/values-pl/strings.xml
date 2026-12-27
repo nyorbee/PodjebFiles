@@ -711,6 +711,28 @@
         <item>Do 3 linijek</item>
         <item>Cała nazwa</item>
     </string-array>
+    <string name="settings_backup_title">Kopia zapasowa</string>
+    <string name="settings_backup_export_title">Eksportuj ustawienia</string>
+    <string name="settings_backup_export_summary">Serwery z hasłami, zakładki i wszystkie opcje w zaszyfrowanym pliku</string>
+    <string name="settings_backup_export_message">Ustaw hasło do pliku. Bez niego nikt go nie otworzy, ty też nie.</string>
+    <string name="settings_backup_export_action">Eksportuj</string>
+    <string name="settings_backup_export_running">Eksportowanie…</string>
+    <string name="settings_backup_export_done">Ustawienia wyeksportowane</string>
+    <string name="settings_backup_export_error_format">Nie udało się wyeksportować ustawień: %1$s</string>
+    <string name="settings_backup_import_title">Importuj ustawienia</string>
+    <string name="settings_backup_import_summary">Z wcześniej wyeksportowanego pliku</string>
+    <string name="settings_backup_import_message">Zastąpi wszystkie obecne ustawienia, serwery i zakładki. Aplikacja uruchomi się ponownie.</string>
+    <string name="settings_backup_import_action">Importuj</string>
+    <string name="settings_backup_import_running">Importowanie…</string>
+    <string name="settings_backup_import_error_busy">Poczekaj, aż skończą się trwające operacje na plikach</string>
+    <string name="settings_backup_import_error_password">Złe hasło albo uszkodzony plik</string>
+    <string name="settings_backup_import_error_file">To nie jest plik z ustawieniami Podjebfiles</string>
+    <string name="settings_backup_import_error_version">Ten plik pochodzi z nowszej wersji Podjebfiles. Najpierw zaktualizuj aplikację.</string>
+    <string name="settings_backup_import_error_format">Nie udało się zaimportować ustawień: %1$s</string>
+    <string name="settings_backup_password">Hasło do pliku</string>
+    <string name="settings_backup_password_repeat">Powtórz hasło</string>
+    <string name="settings_backup_password_error_short">Co najmniej %1$d znaków</string>
+    <string name="settings_backup_password_error_different">Hasła się różnią</string>
     <string name="settings_behavior_title">Zachowanie</string>
     <string name="settings_default_directory_title">Domyślny katalog</string>
     <string name="settings_standard_directories_title">Standardowe katalogi</string>

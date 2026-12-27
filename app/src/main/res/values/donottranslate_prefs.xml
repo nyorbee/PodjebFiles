@@ -94,4 +94,6 @@
     <bool name="pref_default_value_read_remote_media_for_thumbnail">false</bool>
     <string name="pref_key_read_remote_video_for_thumbnail">key_read_remote_video_for_thumbnail</string>
     <bool name="pref_default_value_read_remote_video_for_thumbnail">false</bool>
+    <string name="pref_key_backup_export">key_backup_export</string>
+    <string name="pref_key_backup_import">key_backup_import</string>
 </resources>

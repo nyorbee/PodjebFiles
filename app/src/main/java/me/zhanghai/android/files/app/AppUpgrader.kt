@@ -8,7 +8,7 @@ package me.zhanghai.android.files.app
 import androidx.core.content.edit
 import me.zhanghai.android.files.BuildConfig
 
-private const val KEY_VERSION_CODE = "key_version_code"
+internal const val KEY_VERSION_CODE = "key_version_code"
 
 private const val VERSION_CODE_BELOW_1_1_0 = 17
 private const val VERSION_CODE_1_1_0 = 18
@@ -19,7 +19,7 @@ private const val VERSION_CODE_1_5_0 = 29
 private const val VERSION_CODE_1_6_0 = 32
 private const val VERSION_CODE_1_7_2 = 37
 // Podjebfiles: settings upgrades follow the version of Material Files we are based on.
-private const val VERSION_CODE_LATEST = BuildConfig.UPSTREAM_VERSION_CODE
+internal const val VERSION_CODE_LATEST = BuildConfig.UPSTREAM_VERSION_CODE
 
 private var lastVersionCode: Int
     get() {

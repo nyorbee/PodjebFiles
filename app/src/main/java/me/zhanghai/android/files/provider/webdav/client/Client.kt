@@ -9,7 +9,6 @@ import java8.nio.file.Path as Java8Path
 import okhttp3.Response as OkHttpResponse
 import at.bitfire.dav4jvm.DavCollection
 import at.bitfire.dav4jvm.DavResource
-import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.Property
 import at.bitfire.dav4jvm.Response
 import at.bitfire.dav4jvm.exception.ConflictException
@@ -35,7 +34,6 @@ import java.util.concurrent.TimeUnit
 import java8.nio.channels.SeekableByteChannel
 import me.zhanghai.android.files.app.okHttpClient
 import me.zhanghai.android.files.provider.common.LocalWatchService
-import me.zhanghai.android.files.provider.common.NotifyEntryModifiedOutputStream
 import me.zhanghai.android.files.provider.common.NotifyEntryModifiedSeekableByteChannel
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -48,6 +46,10 @@ object Client {
     private const val CONNECT_TIMEOUT_SECONDS = 15L
     private const val READ_WRITE_TIMEOUT_SECONDS = 60L
     private const val FIRST_PART_CHUNK_SIZE = 256 * 1024
+    // At least 5 MB for Nextcloud, and at most 100 MB for Cloudflare.
+    private const val UPLOAD_CHUNK_SIZE = 10 * 1024 * 1024
+
+    private val NEXTCLOUD_LAST_MODIFIED = Property.Name("DAV:", "lastmodified")
 
     private val FILE_PROPERTIES = arrayOf(
         ResourceType.NAME,
@@ -156,7 +158,7 @@ object Client {
      */
     @Throws(IOException::class)
     fun getNextcloudPreview(path: Path, size: Int): ByteArray? {
-        val url = getNextcloudPreviewUrl(path.url, size) ?: return null
+        val url = NextcloudUrls.of(path.url)?.getPreviewUrl(size) ?: return null
         val request = Request.Builder().get().url(url).header("OCS-APIRequest", "true").build()
         getClient(path.authority).newCall(request).execute().use { response ->
             val body = response.body
@@ -166,37 +168,6 @@ object Client {
             }
             return body.bytes()
         }
-    }
-
-    private fun getNextcloudPreviewUrl(url: HttpUrl, size: Int): HttpUrl? {
-        val segments = url.pathSegments
-        val index = segments.indexOf("remote.php")
-        if (index == -1) {
-            return null
-        }
-        val fileSegments = when (segments.getOrNull(index + 1)) {
-            // remote.php/dav/files/USER/...
-            "dav" ->
-                if (segments.getOrNull(index + 2) == "files") segments.drop(index + 4) else null
-            // remote.php/webdav/...
-            "webdav" -> segments.drop(index + 2)
-            else -> null
-        }
-        if (fileSegments.isNullOrEmpty()) {
-            return null
-        }
-        val builder = url.newBuilder().encodedPath("/")
-        for (segment in segments.take(index)) {
-            builder.addPathSegment(segment)
-        }
-        return builder
-            .addPathSegments("index.php/core/preview.png")
-            .addQueryParameter("file", "/" + fileSegments.joinToString("/"))
-            .addQueryParameter("x", size.toString())
-            .addQueryParameter("y", size.toString())
-            .addQueryParameter("a", "1")
-            .addQueryParameter("forceIcon", "0")
-            .build()
     }
 
     @Throws(DavException::class)
@@ -269,7 +240,7 @@ object Client {
             val resource = DavResource(client, path.url)
             val patchSupport = resource.getPatchSupport()
             return NotifyEntryModifiedSeekableByteChannel(
-                FileByteChannel(resource, patchSupport, isAppend), path as Java8Path
+                FileByteChannel(resource, patchSupport, isAppend) { put(path) }, path as Java8Path
             )
         } catch (e: IOException) {
             throw e.toDavException()
@@ -278,27 +249,30 @@ object Client {
 
     @Throws(DavException::class)
     fun setLastModifiedTime(path: Path, lastModifiedTime: Instant) {
-        if (true) {
+        // Podjebfiles: Nextcloud has its own property for this. The standard one doesn't work on most
+        // servers, see also https://github.com/sabre-io/dav/issues/1277
+        if (NextcloudUrls.of(path.url) == null) {
             return
         }
-        // The following doesn't work on most servers. See also
-        // https://github.com/sabre-io/dav/issues/1277
         try {
             DavResource(getClient(path.authority), path.url).proppatch(
-                mapOf(GetLastModified.NAME to HttpUtils.formatDate(lastModifiedTime)), emptyList()
+                mapOf(NEXTCLOUD_LAST_MODIFIED to lastModifiedTime.epochSecond.toString()),
+                emptyList()
             ) { response, _ -> response.checkSuccess() }
         } catch (e: IOException) {
             throw e.toDavException()
         }
+        collectionMemberCache -= path
         LocalWatchService.onEntryModified(path as Java8Path)
     }
 
     @Throws(DavException::class)
     fun put(path: Path): OutputStream =
         try {
-            NotifyEntryModifiedOutputStream(
-                DavResource(getClient(path.authority), path.url).putCompat(), path as Java8Path
-            )
+            // Podjebfiles: see UploadOutputStream for why.
+            UploadOutputStream(
+                WebDavUploader(getClient(path.authority), path), UPLOAD_CHUNK_SIZE
+            ).also { collectionMemberCache -= path }
         } catch (e: IOException) {
             throw e.toDavException()
         }

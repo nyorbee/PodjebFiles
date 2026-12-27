@@ -5,16 +5,44 @@
 
 package me.zhanghai.android.files.settings
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import androidx.preference.Preference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.app.application
+import me.zhanghai.android.files.app.contentResolver
+import me.zhanghai.android.files.app.packageManager
+import me.zhanghai.android.files.filejob.FileJobService
 import me.zhanghai.android.files.theme.custom.CustomThemeHelper
 import me.zhanghai.android.files.theme.custom.ThemeColor
 import me.zhanghai.android.files.theme.night.NightMode
 import me.zhanghai.android.files.theme.night.NightModeHelper
 import me.zhanghai.android.files.ui.PreferenceFragmentCompat
+import me.zhanghai.android.files.util.launchSafe
+import me.zhanghai.android.files.util.showToast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class SettingsPreferenceFragment : PreferenceFragmentCompat() {
+class SettingsPreferenceFragment : PreferenceFragmentCompat(),
+    BackupPasswordDialogFragment.Listener {
+    private val createBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri -> uri?.let { BackupPasswordDialogFragment.show(it, true, this) } }
+    private val openBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { BackupPasswordDialogFragment.show(it, false, this) } }
+
     private lateinit var localePreference: LocalePreference
 
     override fun onCreatePreferencesFix(savedInstanceState: Bundle?, rootKey: String?) {
@@ -27,6 +55,23 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
                 activity.setApplicationLocalesPre33(locales)
             }
         }
+
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_backup_export))!!
+            .setOnPreferenceClickListener {
+                val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                createBackupLauncher.launchSafe("Podjebfiles-$date.podjebfiles", this)
+                true
+            }
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_backup_import))!!
+            .setOnPreferenceClickListener {
+                if (FileJobService.runningJobCount > 0) {
+                    // Importing restarts the app.
+                    showToast(R.string.settings_backup_import_error_busy, Toast.LENGTH_LONG)
+                } else {
+                    openBackupLauncher.launchSafe(arrayOf("*/*"), this)
+                }
+                true
+            }
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -46,6 +91,101 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat() {
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
         Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner, this::onBlackNightModeChanged)
+    }
+
+    override fun onBackupPasswordEntered(uri: Uri, isExport: Boolean, password: String) {
+        if (!isExport && FileJobService.runningJobCount > 0) {
+            showToast(R.string.settings_backup_import_error_busy, Toast.LENGTH_LONG)
+            return
+        }
+        // Deriving the key takes a moment.
+        application.showToast(
+            if (isExport) {
+                R.string.settings_backup_export_running
+            } else {
+                R.string.settings_backup_import_running
+            }
+        )
+        // This must be finished even when the screen is closed or rotated.
+        lifecycleScope.launch(NonCancellable) {
+            val exception = withContext(Dispatchers.IO) {
+                try {
+                    if (isExport) {
+                        SettingsBackup.export(uri, password)
+                    } else {
+                        SettingsBackup.import(uri, password)
+                    }
+                    null
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    e
+                }
+            }
+            when {
+                exception == null ->
+                    if (isExport) {
+                        application.showToast(
+                            R.string.settings_backup_export_done, Toast.LENGTH_LONG
+                        )
+                    } else {
+                        restartApp()
+                    }
+                exception is SettingsBackupFile.WrongPasswordException -> {
+                    application.showToast(
+                        R.string.settings_backup_import_error_password, Toast.LENGTH_LONG
+                    )
+                    if (isAdded && !isStateSaved) {
+                        BackupPasswordDialogFragment.show(uri, false, this@SettingsPreferenceFragment)
+                    }
+                }
+                exception is SettingsBackupFile.NotBackupException ->
+                    application.showToast(
+                        R.string.settings_backup_import_error_file, Toast.LENGTH_LONG
+                    )
+                exception is SettingsBackup.NewerVersionException ->
+                    application.showToast(
+                        R.string.settings_backup_import_error_version, Toast.LENGTH_LONG
+                    )
+                else -> {
+                    if (isExport) {
+                        deleteBackup(uri)
+                    }
+                    application.showToast(
+                        application.getString(
+                            if (isExport) {
+                                R.string.settings_backup_export_error_format
+                            } else {
+                                R.string.settings_backup_import_error_format
+                            }, exception.localizedMessage ?: exception.toString()
+                        ), Toast.LENGTH_LONG
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onBackupPasswordCancelled(uri: Uri, isExport: Boolean) {
+        if (isExport) {
+            // The file has already been created, but it is empty.
+            lifecycleScope.launch(NonCancellable) {
+                withContext(Dispatchers.IO) { deleteBackup(uri) }
+            }
+        }
+    }
+
+    private fun deleteBackup(uri: Uri) {
+        try {
+            DocumentsContract.deleteDocument(contentResolver, uri)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun restartApp() {
+        val component = packageManager.getLaunchIntentForPackage(application.packageName)!!
+            .component!!
+        application.startActivity(Intent.makeRestartActivityTask(component))
+        Runtime.getRuntime().exit(0)
     }
 
     private fun onThemeColorChanged(themeColor: ThemeColor) {

@@ -20,7 +20,8 @@ import java.nio.ByteBuffer
 class FileByteChannel(
     private val resource: DavResource,
     private val patchSupport: PatchSupport,
-    isAppend: Boolean
+    isAppend: Boolean,
+    private val openOutputStream: () -> OutputStream
 ) : AbstractFileByteChannel(isAppend) {
     private var nextSequentialWritePosition = 0L
     private var sequentialWriteOutputStream: OutputStream? = null
@@ -56,7 +57,7 @@ class FileByteChannel(
                     throw IOException("Unsupported non-sequential write")
                 }
                 val outputStream = sequentialWriteOutputStream
-                    ?: resource.putCompat().also { sequentialWriteOutputStream = it }
+                    ?: openOutputStream().also { sequentialWriteOutputStream = it }
                 val remaining = source.remaining()
                 // I don't think we are using native or read-only ByteBuffer, so just call array()
                 // here.

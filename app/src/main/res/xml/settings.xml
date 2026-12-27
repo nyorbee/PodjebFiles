@@ -130,4 +130,19 @@
             android:dependency="@string/pref_key_read_remote_files_for_thumbnail"
             android:summary="@string/settings_read_remote_video_for_thumbnail_summary" />
     </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/settings_backup_title">
+
+        <Preference
+            android:key="@string/pref_key_backup_export"
+            android:title="@string/settings_backup_export_title"
+            android:summary="@string/settings_backup_export_summary"
+            android:persistent="false" />
+
+        <Preference
+            android:key="@string/pref_key_backup_import"
+            android:title="@string/settings_backup_import_title"
+            android:summary="@string/settings_backup_import_summary"
+            android:persistent="false" />
+    </PreferenceCategory>
 </PreferenceScreen>

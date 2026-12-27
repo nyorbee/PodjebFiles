@@ -777,6 +777,28 @@
         <item>Up to 3 lines</item>
         <item>Whole name</item>
     </string-array>
+    <string name="settings_backup_title">Backup</string>
+    <string name="settings_backup_export_title">Export settings</string>
+    <string name="settings_backup_export_summary">Servers with passwords, bookmarks and all options, in an encrypted file</string>
+    <string name="settings_backup_export_message">Set a password for the file. Without it, nobody can open the file, including you.</string>
+    <string name="settings_backup_export_action">Export</string>
+    <string name="settings_backup_export_running">Exporting…</string>
+    <string name="settings_backup_export_done">Settings exported</string>
+    <string name="settings_backup_export_error_format">Settings weren’t exported: %1$s</string>
+    <string name="settings_backup_import_title">Import settings</string>
+    <string name="settings_backup_import_summary">From a file exported before</string>
+    <string name="settings_backup_import_message">This replaces all current settings, servers and bookmarks. The app will restart.</string>
+    <string name="settings_backup_import_action">Import</string>
+    <string name="settings_backup_import_running">Importing…</string>
+    <string name="settings_backup_import_error_busy">Wait until the running file operations are finished</string>
+    <string name="settings_backup_import_error_password">Wrong password, or the file is damaged</string>
+    <string name="settings_backup_import_error_file">This isn’t a file with settings of Podjebfiles</string>
+    <string name="settings_backup_import_error_version">This file is from a newer version of Podjebfiles. Update the app first.</string>
+    <string name="settings_backup_import_error_format">Settings weren’t imported: %1$s</string>
+    <string name="settings_backup_password">Password of the file</string>
+    <string name="settings_backup_password_repeat">Repeat the password</string>
+    <string name="settings_backup_password_error_short">At least %1$d characters</string>
+    <string name="settings_backup_password_error_different">The passwords are different</string>
     <string name="settings_behavior_title">Behavior</string>
     <string name="settings_default_directory_title">Default folder</string>
     <string name="settings_storages_title" translatable="false">@string/storage_list_title</string>

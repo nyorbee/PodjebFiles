@@ -19,6 +19,8 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 
 ### Nextcloud and other servers
 - **Add Nextcloud with a QR code** – no typing of addresses and app passwords, see [below](#adding-nextcloud-with-a-qr-code).
+- **Safe uploads** – the server is told the size of the file, and the stored size is checked in the end. When moving, the original is only deleted after that. Dates of files are kept on Nextcloud.
+- **Large files on Nextcloud** – files over 10 MB are sent in parts, so a short loss of connection only repeats one part, and limits such as 100 MB per request on Cloudflare don't matter.
 - **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers.
 - **Readable server errors** – "The server didn't respond in time" instead of a cut-off `java8.nio.file.FileSystemException…`.
 
@@ -39,6 +41,9 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 ### File list
 - **Whole file names** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
 
+### Backup of settings
+- **Export and import** – Settings → Backup. Servers with passwords, bookmarks and all options in one file, encrypted with your password (AES-256). Folders added as *External storage* need to be added again on another phone.
+
 ### Name, look, privacy
 - Name **Podjebfiles**, application ID `pl.nyorbee.podjebfiles`, own pixel-art icon, own About screen.
 - **No Firebase** – analytics and crash reporting are removed.
@@ -55,7 +60,7 @@ The scanner works without Google services, and the camera is only used for this.
 
 ## Installing
 
-Ready-made APK files are under [Releases](https://github.com/nyorbee/Podjebfiles/releases). Podjebfiles has its own application ID, so it installs **next to** Material Files. Servers and settings are not carried over, you need to add them again.
+Ready-made APK files are under [Releases](https://github.com/nyorbee/Podjebfiles/releases). Podjebfiles has its own application ID, so it installs **next to** Material Files. Servers and settings of Material Files are not carried over, you need to add them again.
 
 ## Building
 

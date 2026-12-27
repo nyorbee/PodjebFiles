@@ -44,6 +44,8 @@ Checklist for merging a new Material Files release: everything here must still b
 | Fast remote thumbnails (1.2): MP3 cover from the ID3 tag at the beginning of the file, Nextcloud previews for the rest, cache of 64 MB | `Id3CoverReader.kt`, `RemoteThumbnailCache.kt`, `ChunkedRangeInputStream.kt`, `Client.kt`, `PathAttributesFetcher.kt` |
 | Remote files in the grid use the same way as in the list (upstream only up to 512 x 384 px) (1.2.1) | `PathAttributesFetcher.kt` |
 | Separate switches for remote audio (key `key_read_remote_media_for_thumbnail`) and video (key `key_read_remote_video_for_thumbnail`, 1.2.1), both default off | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
+| Safe WebDAV uploads (1.3): known size, check of the stored size, parts of 10 MB on Nextcloud, nothing stored after cancelling, date kept on Nextcloud | `UploadOutputStream.kt`, `WebDavUploader.kt`, `NextcloudUrls.kt`, `AbortableOutputStream.kt`, `Client.kt`, `FileByteChannel.kt`, `ForeignCopyMove.kt`, `WebDavCopyMove.kt` |
+| Encrypted export and import of settings (1.3) | `SettingsBackup.kt`, `SettingsBackupFile.kt`, `BackupPasswordDialogFragment.kt`, `backup_password_dialog.xml`, `SettingsPreferenceFragment.kt`, `AppUpgrader.kt`, `xml/settings.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
 
 ## Test checklist
@@ -55,4 +57,6 @@ Checklist for merging a new Material Files release: everything here must still b
 - [ ] Long names: all four options, and the fast scroller on a list with names of different lengths
 - [ ] Local thumbnails (photos, MP3, APK) still work
 - [ ] Add WebDAV server → scan the QR code of a Nextcloud app password, in portrait; deny the camera permission once
+- [ ] Copy a small and a large (over 100 MB) file to Nextcloud: size and date are right; cancel a large one: no file is left
+- [ ] Export settings, remove a server, import: wrong password is refused, then everything is back
 - [ ] Shizuku: Android/data opens

@@ -60,6 +60,9 @@ internal object ForeignCopyMove {
                         )
                         successful = true
                     } finally {
+                        if (!successful) {
+                            outputStream.abortIfSupported()
+                        }
                         try {
                             outputStream.close()
                         } finally {

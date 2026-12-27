@@ -10,6 +10,7 @@ import java8.nio.file.FileAlreadyExistsException
 import java8.nio.file.NoSuchFileException
 import java8.nio.file.StandardCopyOption
 import me.zhanghai.android.files.provider.common.CopyOptions
+import me.zhanghai.android.files.provider.common.abortIfSupported
 import me.zhanghai.android.files.provider.common.copyTo
 import me.zhanghai.android.files.provider.webdav.client.Client
 import me.zhanghai.android.files.provider.webdav.client.isDirectory
@@ -80,6 +81,9 @@ internal object WebDavCopyMove {
                         )
                         successful = true
                     } finally {
+                        if (!successful) {
+                            targetOutputStream.abortIfSupported()
+                        }
                         try {
                             targetOutputStream.close()
                         } catch (e: DavException) {
