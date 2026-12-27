@@ -12,6 +12,7 @@ import java8.nio.file.Paths
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.compat.EnvironmentCompat2
+import me.zhanghai.android.files.filelist.FileNameLines
 import me.zhanghai.android.files.filelist.FileSortOptions
 import me.zhanghai.android.files.filelist.FileViewType
 import me.zhanghai.android.files.filelist.OpenApkDefaultAction
@@ -132,6 +133,12 @@ object Settings {
             TextUtils.TruncateAt::class.java
         )
 
+    val FILE_NAME_LINES: SettingLiveData<FileNameLines> =
+        EnumSettingLiveData(
+            R.string.pref_key_file_name_lines, R.string.pref_default_value_file_name_lines,
+            FileNameLines::class.java
+        )
+
     val STANDARD_DIRECTORY_SETTINGS: SettingLiveData<List<StandardDirectorySettings>> =
         ParcelValueSettingLiveData(R.string.pref_key_standard_directory_settings, emptyList())
 
@@ -180,5 +187,11 @@ object Settings {
         BooleanSettingLiveData(
             R.string.pref_key_read_remote_files_for_thumbnail,
             R.bool.pref_default_value_read_remote_files_for_thumbnail
+        )
+
+    val READ_REMOTE_MEDIA_FOR_THUMBNAIL: SettingLiveData<Boolean> =
+        BooleanSettingLiveData(
+            R.string.pref_key_read_remote_media_for_thumbnail,
+            R.bool.pref_default_value_read_remote_media_for_thumbnail
         )
 }

@@ -7,7 +7,6 @@
 
 <resources>
 
-    <string name="app_name">Material Files</string>
 
     <string name="close">Zamknij</string>
     <string name="copy">Kopiuj</string>
@@ -19,6 +18,10 @@
     <string name="empty">Pusto</string>
     <string name="empty_placeholder">(Pusto)</string>
     <string name="error">Błąd</string>
+    <string name="error_server_timeout">Serwer nie odpowiedział na czas</string>
+    <string name="error_server_not_found">Nie można znaleźć serwera. Sprawdź połączenie i adres.</string>
+    <string name="error_server_connection">Nie można połączyć się z serwerem</string>
+    <string name="error_server_http_format">Serwer zwrócił błąd: %1$s</string>
     <string name="hide">Ukryj</string>
     <string name="install">Zainstaluj</string>
     <string name="keep_editing">Kontynuuj edycję</string>
@@ -696,6 +699,13 @@
         <item>Skrócona na końcu</item>
         <item>Przewijanie nazwy</item>
     </string-array>
+    <string name="settings_file_name_lines_title">Linijki nazwy pliku na liście</string>
+    <string-array name="settings_file_name_lines_entries">
+        <item>1 linijka</item>
+        <item>Do 2 linijek</item>
+        <item>Do 3 linijek</item>
+        <item>Cała nazwa</item>
+    </string-array>
     <string name="settings_behavior_title">Zachowanie</string>
     <string name="settings_default_directory_title">Domyślny katalog</string>
     <string name="settings_standard_directories_title">Standardowe katalogi</string>
@@ -725,13 +735,16 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">Pokaż miniaturę dokumentów PDF</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">Może spowodować niestabilność aplikacji w starszych wersjach systemu Android</string>
     <string name="settings_read_remote_files_for_thumbnail_title">Odczytaj zdalne pliki w celu uzyskania miniatury</string>
+    <string name="settings_read_remote_media_for_thumbnail_title">Zdalne okładki i klatki wideo</string>
+    <string name="settings_read_remote_media_for_thumbnail_summary">Czytaj też zdalne pliki audio i wideo, żeby pokazać ich miniatury. Przy dużych plikach może to trwać.</string>
 
     <string name="about_title">O aplikacji</string>
     <string name="about_version_title">Wersja</string>
     <string name="about_github_title">Zobacz na GitHubie</string>
     <string name="about_licenses_title">Licencje</string>
     <string name="about_privacy_policy_title">Polityka prywatności</string>
-    <string name="about_author_title">Autor</string>
+    <string name="about_based_on_title">Oparte na Material Files (GPL-3.0)</string>
+    <string name="about_author_title">Autor Material Files</string>
     <string name="about_author_name_title">Hai Zhang</string>
     <string name="about_author_github_title">Obserwuj na GitHubie</string>
     <string name="about_author_twitter_title">Obserwuj na Twitterze</string>

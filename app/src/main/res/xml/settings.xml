@@ -53,6 +53,14 @@
             android:entries="@array/settings_file_name_ellipsize_entries"
             android:entryValues="@array/pref_entry_values_file_name_ellipsize"
             app:useSimpleSummaryProvider="true" />
+
+        <rikka.preference.SimpleMenuPreference
+            android:key="@string/pref_key_file_name_lines"
+            android:title="@string/settings_file_name_lines_title"
+            android:defaultValue="@string/pref_default_value_file_name_lines"
+            android:entries="@array/settings_file_name_lines_entries"
+            android:entryValues="@array/pref_entry_values_file_name_lines"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_behavior_title">
@@ -107,5 +115,12 @@
             android:key="@string/pref_key_read_remote_files_for_thumbnail"
             android:title="@string/settings_read_remote_files_for_thumbnail_title"
             android:defaultValue="@bool/pref_default_value_read_remote_files_for_thumbnail" />
+
+        <SwitchPreferenceCompat
+            android:key="@string/pref_key_read_remote_media_for_thumbnail"
+            android:title="@string/settings_read_remote_media_for_thumbnail_title"
+            android:defaultValue="@bool/pref_default_value_read_remote_media_for_thumbnail"
+            android:dependency="@string/pref_key_read_remote_files_for_thumbnail"
+            android:summary="@string/settings_read_remote_media_for_thumbnail_summary" />
     </PreferenceCategory>
 </PreferenceScreen>

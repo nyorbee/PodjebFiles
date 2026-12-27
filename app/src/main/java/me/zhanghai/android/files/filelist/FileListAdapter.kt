@@ -87,6 +87,14 @@ class FileListAdapter(
             notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
         }
 
+    private lateinit var _nameLines: FileNameLines
+    var nameLines: FileNameLines
+        get() = _nameLines
+        set(value) {
+            _nameLines = value
+            notifyItemRangeChanged(0, itemCount, PAYLOAD_STATE_CHANGED)
+        }
+
     fun replaceSelectedFiles(files: FileItemSet) {
         val changedFiles = fileItemSetOf()
         val iterator = selectedFiles.iterator()
@@ -225,10 +233,24 @@ class FileListAdapter(
         val checked = file in selectedFiles
         holder.itemLayout.isChecked = checked
         holder.nameText.apply {
-            if (isSingleLineCompat) {
-                val nameEllipsize = nameEllipsize
-                ellipsize = nameEllipsize
-                isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
+            // Podjebfiles: only the list layout has a description, the grid keeps its own 2 lines.
+            if (holder.descriptionText != null) {
+                val nameLines = nameLines
+                if (nameLines == FileNameLines.ONE) {
+                    if (!isSingleLineCompat) {
+                        setSingleLine(true)
+                    }
+                    val nameEllipsize = nameEllipsize
+                    ellipsize = nameEllipsize
+                    isSelected = nameEllipsize == TextUtils.TruncateAt.MARQUEE
+                } else {
+                    if (isSingleLineCompat) {
+                        setSingleLine(false)
+                    }
+                    maxLines = nameLines.maxLines
+                    ellipsize = TextUtils.TruncateAt.END
+                    isSelected = false
+                }
             }
         }
         if (payloads.isNotEmpty()) {

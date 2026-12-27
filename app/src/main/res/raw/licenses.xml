@@ -8,6 +8,13 @@
 <notices>
 
     <notice>
+        <name>Podjebfiles</name>
+        <url>https://github.com/nyorbee/Podjebfiles</url>
+        <copyright>Copyright 2026 nyorbee (changes to Material Files)</copyright>
+        <license>GNU General Public License 3.0</license>
+    </notice>
+
+    <notice>
         <name>Material Files</name>
         <url>https://github.com/zhanghai/MaterialFiles</url>
         <copyright>Copyright 2018 Hai Zhang</copyright>

@@ -1,0 +1,54 @@
+# Podjebfiles – list of changes against Material Files
+
+Checklist for merging a new Material Files release: everything here must still be present (and working) after the merge. Keep it updated with every change that goes into a release.
+
+- Upstream base: Material Files 1.7.5 + later commits, commit `93c3339` ("Fix SMB scanning dropping servers and use Flows instead")
+- Remotes: `origin` = github.com/nyorbee/Podjebfiles, `upstream` = zhanghai/MaterialFiles
+- Comments in the code that start with `Podjebfiles:` mark our changes.
+
+## Merging a new version
+
+1. `git fetch upstream --tags`, then merge the upstream tag on a new branch (not straight on `main`).
+2. Conflicts: keep our side for everything listed below, take theirs for the rest.
+3. Set `UPSTREAM_VERSION_CODE` in `app/build.gradle` to the upstream `versionCode`. Without it, upstream's settings upgrades (`AppUpgrader.kt`) don't run.
+4. Raise our own `versionCode` and set `versionName`, e.g. `1.1 (Material Files 1.8.0)`.
+5. Upstream changes to files we deleted (`fastlane`, `nonfree`, `google-services.json`): keep them deleted. No `//#ifdef NONFREE` block may come back.
+6. Translations: `app_name` must only exist in `values/strings.xml`.
+
+## Identity and build
+
+| Change | Files |
+|---|---|
+| Application ID `pl.nyorbee.podjebfiles`, own version numbers, `UPSTREAM_VERSION_CODE`. The code package (`namespace`) stays `me.zhanghai.android.files` on purpose, the native code depends on it and merges stay easy | `app/build.gradle`, `AppUpgrader.kt`, `xml/shortcuts.xml` (`targetPackage`) |
+| Name Podjebfiles | `values*/strings.xml` |
+| Icon, monochrome icon, TV banner | `mipmap-*/launcher_icon*`, `drawable/launcher_icon_monochrome.xml`, `drawable-xhdpi/banner.png`, `docs/podjebfiles-icon.png` |
+| Firebase removed | `app/build.gradle`, `AndroidManifest.xml`, `AppInitializers.kt`, `nonfree/`, `google-services.json` |
+| Upstream store texts, brand graphics and Chinese README removed | `fastlane/`, `art/`, `README_zh-CN.md` |
+
+## About, license, docs
+
+| Change | Files |
+|---|---|
+| "Created by IT Guy" banner (left Facebook, right GitHub), website, our source code, "Based on Material Files", our privacy policy. The original author card stays | `AboutFragment.kt`, `about_fragment.xml`, `about_created_banner.xml`, `created_banner_half_highlight.xml`, `drawable-nodpi/created.png` |
+| Podjebfiles entry in the licenses, Material Files entry stays | `raw/licenses.xml` |
+| Own documents | `README.md`, `PRIVACY.md`, `SECURITY.md`, this file |
+
+## Features and fixes
+
+| Change | Files |
+|---|---|
+| File name lines in the list (key `key_file_name_lines`, default whole name) | `FileNameLines.kt`, `FileListAdapter.kt`, `FileListFragment.kt`, `file_item_list.xml`, `Settings.kt`, `xml/settings.xml` |
+| WebDAV timeouts: 15 s connect, 60 s read / write | `provider/webdav/client/Client.kt` |
+| At most 2 remote thumbnails at a time, images downloaded to the cache first | `PathAttributesFetcher.kt` |
+| Separate switch for remote audio / video (key `key_read_remote_media_for_thumbnail`, default off) | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
+| Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
+
+## Test checklist
+
+- [ ] Installs next to Material Files, name and icon are Podjebfiles, launcher shortcuts open Podjebfiles
+- [ ] About: banner halves, website, source, licenses, privacy policy
+- [ ] Nextcloud folder with large MP3 files: no error, covers off, then on
+- [ ] Nextcloud folder with photos: thumbnails appear, fast scrolling is fine
+- [ ] Long names: all four options, and the fast scroller on a list with names of different lengths
+- [ ] Local thumbnails (photos, MP3, APK) still work
+- [ ] Shizuku: Android/data opens

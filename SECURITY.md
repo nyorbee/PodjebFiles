@@ -1,9 +1,3 @@
-# Security Policy
+# Security
 
-## Supported Versions
-
-Only the latest version of this app is currently being supported with security updates.
-
-## Reporting a Vulnerability
-
-Please email dreaming.in.code.zh@gmail.com to report a vulnerability.
+Only the latest release of Podjebfiles gets fixes. Report problems at [github.com/nyorbee/Podjebfiles/issues](https://github.com/nyorbee/Podjebfiles/issues). Please don't report them to the author of Material Files unless they also happen in the original app.

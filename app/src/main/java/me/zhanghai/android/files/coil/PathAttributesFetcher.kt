@@ -21,6 +21,10 @@ import coil.request.Options
 import coil.size.Dimension
 import java8.nio.file.Path
 import java8.nio.file.attribute.BasicFileAttributes
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.compat.use
 import me.zhanghai.android.files.file.MimeType
@@ -32,25 +36,27 @@ import me.zhanghai.android.files.file.isPdf
 import me.zhanghai.android.files.file.isVideo
 import me.zhanghai.android.files.file.lastModifiedInstant
 import me.zhanghai.android.files.filelist.isRemotePath
+import me.zhanghai.android.files.filelist.shouldReadRemoteFileForThumbnail
 import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.content.resolver.ResolverException
 import me.zhanghai.android.files.provider.document.documentSupportsThumbnail
 import me.zhanghai.android.files.provider.document.isDocumentPath
 import me.zhanghai.android.files.provider.document.resolver.DocumentResolver
-import me.zhanghai.android.files.provider.ftp.isFtpPath
 import me.zhanghai.android.files.provider.linux.isLinuxPath
-import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.util.getDimensionPixelSize
 import me.zhanghai.android.files.util.getPackageArchiveInfoCompat
 import me.zhanghai.android.files.util.isGetPackageArchiveInfoCompatible
 import me.zhanghai.android.files.util.isMediaMetadataRetrieverCompatible
 import me.zhanghai.android.files.util.runWithCancellationSignal
 import me.zhanghai.android.files.util.setDataSource
-import me.zhanghai.android.files.util.valueCompat
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import okio.buffer
 import okio.source
 import java.io.Closeable
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import me.zhanghai.android.files.util.setDataSource as appSetDataSource
 
@@ -96,15 +102,20 @@ class PathAttributesFetcher(
                 }
             }
             if (path.isRemotePath) {
-                // FTP doesn't support random access and requires one connection per parallel read.
-                val shouldReadRemotePath = !path.isFtpPath
-                    && Settings.READ_REMOTE_FILES_FOR_THUMBNAIL.valueCompat
-                if (!shouldReadRemotePath) {
+                val mimeType = AndroidFileTypeDetector.getMimeType(path, attributes).asMimeType()
+                if (!path.shouldReadRemoteFileForThumbnail(mimeType)) {
                     error("Cannot read $path for thumbnail")
                 }
+                // Podjebfiles: only read a few files at a time so that we don't choke the server.
+                return remoteThumbnailSemaphore.withPermit { fetchContent(true) }
             }
         }
-        val mimeType = AndroidFileTypeDetector.getMimeType(data.first, data.second).asMimeType()
+        return fetchContent(false)
+    }
+
+    private suspend fun fetchContent(isRemoteThumbnail: Boolean): FetchResult? {
+        val (path, attributes) = data
+        val mimeType = AndroidFileTypeDetector.getMimeType(path, attributes).asMimeType()
         when {
             mimeType.isApk && path.isGetPackageArchiveInfoCompatible -> {
                 try {
@@ -114,6 +125,12 @@ class PathAttributesFetcher(
                 }
             }
             mimeType.isImage || mimeType == MimeType.GENERIC -> {
+                if (isRemoteThumbnail) {
+                    return SourceResult(
+                        downloadImage(path),
+                        if (mimeType != MimeType.GENERIC) mimeType.value else null, path.dataSource
+                    )
+                }
                 val inputStream = path.newInputStream()
                 return SourceResult(
                     ImageSource(inputStream.source().buffer(), options.context),
@@ -154,6 +171,45 @@ class PathAttributesFetcher(
             }
         }
         return null
+    }
+
+    // Podjebfiles: download the whole image while holding the permit, because the decoder would
+    // otherwise read from the server after we have released it.
+    private suspend fun downloadImage(path: Path): ImageSource {
+        val file = File.createTempFile("thumbnail", null, options.context.cacheDir)
+        try {
+            val inputStream = path.newInputStream()
+            try {
+                val outputStream = FileOutputStream(file)
+                try {
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val size = inputStream.read(buffer)
+                        if (size == -1) {
+                            break
+                        }
+                        outputStream.write(buffer, 0, size)
+                    }
+                } finally {
+                    outputStream.close()
+                }
+            } finally {
+                inputStream.close()
+            }
+        } catch (t: Throwable) {
+            file.delete()
+            throw t
+        }
+        return ImageSource(
+            file.toOkioPath(), FileSystem.SYSTEM, null, Closeable { file.delete() }
+        )
+    }
+
+    companion object {
+        private const val MAX_REMOTE_THUMBNAIL_COUNT = 2
+
+        private val remoteThumbnailSemaphore = Semaphore(MAX_REMOTE_THUMBNAIL_COUNT)
     }
 
     class Factory(private val context: Context) : Fetcher.Factory<Pair<Path, BasicFileAttributes>> {

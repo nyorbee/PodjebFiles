@@ -31,6 +31,7 @@ import java.net.HttpURLConnection
 import java.time.Instant
 import java.util.Collections
 import java.util.WeakHashMap
+import java.util.concurrent.TimeUnit
 import java8.nio.channels.SeekableByteChannel
 import me.zhanghai.android.files.app.okHttpClient
 import me.zhanghai.android.files.provider.common.LocalWatchService
@@ -44,6 +45,9 @@ import okhttp3.Route
 
 // See also https://github.com/miquels/webdavfs/blob/master/fuse.go
 object Client {
+    private const val CONNECT_TIMEOUT_SECONDS = 15L
+    private const val READ_WRITE_TIMEOUT_SECONDS = 60L
+
     private val FILE_PROPERTIES = arrayOf(
         ResourceType.NAME,
         CreationDate.NAME,
@@ -68,6 +72,10 @@ object Client {
                 client = okHttpClient.newBuilder()
                     // Turn off follow redirects for PROPFIND.
                     .followRedirects(false)
+                    // Podjebfiles: the default of 10 seconds is too short for a busy home server.
+                    .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .readTimeout(READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .writeTimeout(READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .cookieJar(MemoryCookieJar())
                     .addNetworkInterceptor(authenticatorInterceptor)
                     .authenticator(authenticatorInterceptor)

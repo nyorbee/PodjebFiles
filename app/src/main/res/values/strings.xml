@@ -7,7 +7,7 @@
 
 <resources>
 
-    <string name="app_name">Material Files</string>
+    <string name="app_name" translatable="false">Podjebfiles</string>
 
     <string name="close">Close</string>
     <string name="copy">Copy</string>
@@ -19,6 +19,10 @@
     <string name="empty">Empty</string>
     <string name="empty_placeholder">(Empty)</string>
     <string name="error">Error</string>
+    <string name="error_server_timeout">The server didn’t respond in time</string>
+    <string name="error_server_not_found">Can’t find the server. Check your connection and the address.</string>
+    <string name="error_server_connection">Can’t connect to the server</string>
+    <string name="error_server_http_format">The server returned an error: %1$s</string>
     <string name="hide">Hide</string>
     <string name="install">Install</string>
     <string name="keep_editing">Keep editing</string>
@@ -761,6 +765,13 @@
         <item>Ellipsize the end</item>
         <item>Marquee</item>
     </string-array>
+    <string name="settings_file_name_lines_title">Lines for a file name in the list</string>
+    <string-array name="settings_file_name_lines_entries">
+        <item>1 line</item>
+        <item>Up to 2 lines</item>
+        <item>Up to 3 lines</item>
+        <item>Whole name</item>
+    </string-array>
     <string name="settings_behavior_title">Behavior</string>
     <string name="settings_default_directory_title">Default folder</string>
     <string name="settings_storages_title" translatable="false">@string/storage_list_title</string>
@@ -793,13 +804,17 @@
     <string name="settings_show_pdf_thumbnail_pre_28_title">Show thumbnail for PDF documents</string>
     <string name="settings_show_pdf_thumbnail_pre_28_summary">Might make the app unstable on older versions of Android</string>
     <string name="settings_read_remote_files_for_thumbnail_title">Read remote files for thumbnail</string>
+    <string name="settings_read_remote_media_for_thumbnail_title">Remote covers and video frames</string>
+    <string name="settings_read_remote_media_for_thumbnail_summary">Also read remote audio and video files for their thumbnails. This can be slow with large files.</string>
 
     <string name="about_title">About</string>
     <string name="about_version_title">Version</string>
     <string name="about_github_title">View on GitHub</string>
     <string name="about_licenses_title">Licenses</string>
     <string name="about_privacy_policy_title">Privacy policy</string>
-    <string name="about_author_title">Author</string>
+    <string name="about_website_title" translatable="false">itguy.com.pl</string>
+    <string name="about_based_on_title">Based on Material Files (GPL-3.0)</string>
+    <string name="about_author_title">Author of Material Files</string>
     <string name="about_author_name_title">Hai Zhang</string>
     <string name="about_author_github_title">Follow on GitHub</string>
     <string name="about_author_twitter_title">Follow on Twitter</string>

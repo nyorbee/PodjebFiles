@@ -18,7 +18,8 @@ private const val VERSION_CODE_1_4_0 = 26
 private const val VERSION_CODE_1_5_0 = 29
 private const val VERSION_CODE_1_6_0 = 32
 private const val VERSION_CODE_1_7_2 = 37
-private const val VERSION_CODE_LATEST = BuildConfig.VERSION_CODE
+// Podjebfiles: settings upgrades follow the version of Material Files we are based on.
+private const val VERSION_CODE_LATEST = BuildConfig.UPSTREAM_VERSION_CODE
 
 private var lastVersionCode: Int
     get() {
