@@ -206,6 +206,10 @@ private fun getStorageSpace(linuxPath: String): Pair<Long, Long>? {
 }
 
 private fun getStorageUsagePercentage(linuxPath: String): Int? {
+    if (linuxPath == FileSystemRoot.LINUX_PATH) {
+        // The system partition is read-only and always full.
+        return null
+    }
     val (totalSpace, freeSpace) = getStorageSpace(linuxPath) ?: return null
     return ((totalSpace - freeSpace) * 100.0 / totalSpace).roundToInt().coerceIn(0, 100)
 }
