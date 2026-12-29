@@ -7,10 +7,12 @@
 Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhanghai/MaterialFiles/commit/93c333960aa897836ba3f215a19d0cb0de494db1), October 2026).
 
 <p>
-  <img src="docs/screenshots/list.png" width="24%" alt="File list with whole names and covers of remote MP3 files">
-  <img src="docs/screenshots/grid.png" width="24%" alt="Grid with thumbnails of remote photos">
-  <img src="docs/screenshots/webdav-qr.png" width="24%" alt="Adding Nextcloud with a QR code">
-  <img src="docs/screenshots/settings.png" width="24%" alt="Settings of remote thumbnails">
+  <img src="docs/screenshots/menu.png" width="32%" alt="Side menu with the used space, servers and a vault">
+  <img src="docs/screenshots/files.png" width="32%" alt="File list with colored tiles and the number of items in folders">
+  <img src="docs/screenshots/list.png" width="32%" alt="Whole names and covers of remote MP3 files">
+  <img src="docs/screenshots/grid.png" width="32%" alt="Grid with thumbnails of remote photos">
+  <img src="docs/screenshots/webdav-qr.png" width="32%" alt="Adding Nextcloud with a QR code">
+  <img src="docs/screenshots/settings.png" width="32%" alt="Settings of remote thumbnails">
 </p>
 
 <sub>Illustrations with made-up files, drawn after the app's screens. Colors depend on your wallpaper and settings.</sub>
@@ -39,6 +41,8 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 | Remote video frames | Frames of remote videos – slow, uses a lot of data | off |
 
 ### File list
+- **New look** – colored tiles for the types of files, the date on the right and thin lines between files. Folders on the phone show the number of items.
+- **Side menu in sections** – locations, folders and bookmarks can be collapsed. Storage of the phone shows how much is used, and servers show their address.
 - **Whole file names** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
 
 ### Cryptomator vaults
