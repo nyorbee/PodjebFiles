@@ -7,6 +7,7 @@ package me.zhanghai.android.files.provider.cryptomator
 
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.URI
 import java8.nio.channels.FileChannel
 import java8.nio.channels.SeekableByteChannel
@@ -16,19 +17,23 @@ import java8.nio.file.CopyOption
 import java8.nio.file.DirectoryStream
 import java8.nio.file.FileStore
 import java8.nio.file.FileSystem
+import java8.nio.file.FileSystemException
 import java8.nio.file.LinkOption
 import java8.nio.file.NotLinkException
 import java8.nio.file.OpenOption
 import java8.nio.file.Path
 import java8.nio.file.Paths
 import java8.nio.file.ProviderMismatchException
+import java8.nio.file.StandardOpenOption
 import java8.nio.file.attribute.BasicFileAttributes
 import java8.nio.file.attribute.FileAttribute
 import java8.nio.file.attribute.FileAttributeView
 import java8.nio.file.spi.FileSystemProvider
 import me.zhanghai.android.files.provider.common.ByteStringPath
 import me.zhanghai.android.files.provider.common.FileSystemCache
+import me.zhanghai.android.files.provider.common.ForeignCopyMove
 import me.zhanghai.android.files.provider.common.IsDirectoryException
+import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.OpenOptions
 import me.zhanghai.android.files.provider.common.PathListDirectoryStream
 import me.zhanghai.android.files.provider.common.PathObservable
@@ -36,6 +41,7 @@ import me.zhanghai.android.files.provider.common.PathObservableProvider
 import me.zhanghai.android.files.provider.common.ReadOnlyFileSystemException
 import me.zhanghai.android.files.provider.common.Searchable
 import me.zhanghai.android.files.provider.common.WalkFileTreeSearchable
+import me.zhanghai.android.files.provider.common.WatchServicePathObservable
 import me.zhanghai.android.files.provider.common.decodedPathByteString
 import me.zhanghai.android.files.provider.common.decodedQueryByteString
 import me.zhanghai.android.files.provider.common.isSameFile
@@ -43,6 +49,7 @@ import me.zhanghai.android.files.provider.common.newByteChannel
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.toAccessModes
 import me.zhanghai.android.files.provider.common.toByteString
+import me.zhanghai.android.files.provider.common.toCopyOptions
 import me.zhanghai.android.files.provider.common.toOpenOptions
 
 object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvider, Searchable {
@@ -102,6 +109,37 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
         return VaultInputStream(reader.getContentPath(file).newInputStream(), reader.cryptor)
     }
 
+    @Throws(IOException::class)
+    override fun newOutputStream(file: Path, vararg options: OpenOption): OutputStream {
+        file as? CryptomatorPath ?: throw ProviderMismatchException(file.toString())
+        val optionsSet = mutableSetOf(*options)
+        if (optionsSet.isEmpty()) {
+            optionsSet += StandardOpenOption.CREATE
+            optionsSet += StandardOpenOption.TRUNCATE_EXISTING
+        }
+        optionsSet += StandardOpenOption.WRITE
+        return newOutputStream(file, optionsSet.toOpenOptions())
+    }
+
+    private fun newOutputStream(file: CryptomatorPath, options: OpenOptions): VaultOutputStream {
+        file.fileSystem.requireWritable(file)
+        if (options.append || options.deleteOnClose) {
+            throw FileSystemException(
+                file.toString(), null, "Files in a vault can only be written as a whole"
+            )
+        }
+        return file.fileSystem.editor.newOutputStream(
+            file.vaultNames, options.create || options.createNew,
+            options.truncateExisting && !options.createNew
+        ) { isNew ->
+            if (isNew) {
+                LocalWatchService.onEntryCreated(file)
+            } else {
+                LocalWatchService.onEntryModified(file)
+            }
+        }
+    }
+
     override fun newFileChannel(
         file: Path,
         options: Set<OpenOption>,
@@ -122,9 +160,12 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
         vararg attributes: FileAttribute<*>
     ): SeekableByteChannel {
         file as? CryptomatorPath ?: throw ProviderMismatchException(file.toString())
-        options.toOpenOptions().checkForVault(file)
+        val openOptions = options.toOpenOptions()
         if (attributes.isNotEmpty()) {
             throw UnsupportedOperationException(attributes.contentToString())
+        }
+        if (openOptions.write) {
+            return VaultWriteByteChannel(newOutputStream(file, openOptions))
         }
         val reader = file.fileSystem.reader
         return VaultByteChannel(reader.getContentPath(file).newByteChannel(), reader.cryptor)
@@ -144,7 +185,12 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
     @Throws(IOException::class)
     override fun createDirectory(directory: Path, vararg attributes: FileAttribute<*>) {
         directory as? CryptomatorPath ?: throw ProviderMismatchException(directory.toString())
-        throw ReadOnlyFileSystemException(directory.toString())
+        if (attributes.isNotEmpty()) {
+            throw UnsupportedOperationException(attributes.contentToString())
+        }
+        directory.fileSystem.requireWritable(directory)
+        directory.fileSystem.editor.createDirectory(directory.vaultNames)
+        LocalWatchService.onEntryCreated(directory)
     }
 
     @Throws(IOException::class)
@@ -154,20 +200,22 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
             is CryptomatorPath, is ByteStringPath -> {}
             else -> throw ProviderMismatchException(target.toString())
         }
-        throw ReadOnlyFileSystemException(link.toString(), target.toString(), null)
+        throw UnsupportedOperationException()
     }
 
     @Throws(IOException::class)
     override fun createLink(link: Path, existing: Path) {
         link as? CryptomatorPath ?: throw ProviderMismatchException(link.toString())
         existing as? CryptomatorPath ?: throw ProviderMismatchException(existing.toString())
-        throw ReadOnlyFileSystemException(link.toString(), existing.toString(), null)
+        throw UnsupportedOperationException()
     }
 
     @Throws(IOException::class)
     override fun delete(path: Path) {
         path as? CryptomatorPath ?: throw ProviderMismatchException(path.toString())
-        throw ReadOnlyFileSystemException(path.toString())
+        path.fileSystem.requireWritable(path)
+        path.fileSystem.editor.delete(path.vaultNames)
+        LocalWatchService.onEntryDeleted(path)
     }
 
     @Throws(IOException::class)
@@ -180,14 +228,33 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
     override fun copy(source: Path, target: Path, vararg options: CopyOption) {
         source as? CryptomatorPath ?: throw ProviderMismatchException(source.toString())
         target as? CryptomatorPath ?: throw ProviderMismatchException(target.toString())
-        throw ReadOnlyFileSystemException(source.toString(), target.toString(), null)
+        val fileSystem = target.fileSystem
+        if (source.fileSystem != fileSystem) {
+            ForeignCopyMove.copy(source, target, *options)
+            return
+        }
+        fileSystem.requireWritable(target)
+        fileSystem.editor.copy(source.vaultNames, target.vaultNames, options)
+        if (fileSystem.reader.getEntry(source.vaultNames).isDirectory) {
+            // Otherwise this is done while copying the data.
+            options.toCopyOptions().progressListener?.invoke(0)
+        }
+        LocalWatchService.onEntryCreated(target)
     }
 
     @Throws(IOException::class)
     override fun move(source: Path, target: Path, vararg options: CopyOption) {
         source as? CryptomatorPath ?: throw ProviderMismatchException(source.toString())
         target as? CryptomatorPath ?: throw ProviderMismatchException(target.toString())
-        throw ReadOnlyFileSystemException(source.toString(), target.toString(), null)
+        val fileSystem = target.fileSystem
+        if (source.fileSystem != fileSystem) {
+            ForeignCopyMove.move(source, target, *options)
+            return
+        }
+        fileSystem.requireWritable(target)
+        fileSystem.editor.move(source.vaultNames, target.vaultNames, options)
+        LocalWatchService.onEntryDeleted(source)
+        LocalWatchService.onEntryCreated(target)
     }
 
     @Throws(IOException::class)
@@ -221,7 +288,10 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
         path as? CryptomatorPath ?: throw ProviderMismatchException(path.toString())
         val accessModes = modes.toAccessModes()
         path.fileSystem.reader.getEntry(path.vaultNames)
-        if (accessModes.write || accessModes.execute) {
+        if (accessModes.write) {
+            path.fileSystem.requireWritable(path)
+        }
+        if (accessModes.execute) {
             throw AccessDeniedException(path.toString())
         }
     }
@@ -280,7 +350,8 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
 
     @Throws(IOException::class)
     override fun observe(path: Path, intervalMillis: Long): PathObservable {
-        throw UnsupportedOperationException()
+        path as? CryptomatorPath ?: throw ProviderMismatchException(path.toString())
+        return WatchServicePathObservable(path, intervalMillis)
     }
 
     @Throws(IOException::class)
@@ -296,6 +367,12 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
 
     private fun VaultReader.getContentPath(file: CryptomatorPath): Path =
         getEntry(file.vaultNames).contentPath ?: throw IsDirectoryException(file.toString())
+
+    private fun CryptomatorFileSystem.requireWritable(path: CryptomatorPath) {
+        if (isReadOnly) {
+            throw ReadOnlyFileSystemException(path.toString())
+        }
+    }
 
     private fun OpenOptions.checkForVault(file: Path) {
         if (write || append || truncateExisting || create || createNew || deleteOnClose) {

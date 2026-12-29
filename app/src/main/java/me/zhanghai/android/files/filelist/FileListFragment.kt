@@ -48,7 +48,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import coil.imageLoader
 import com.leinardi.android.speeddial.SpeedDialView
 import java8.nio.file.Path
 import java8.nio.file.Paths
@@ -377,6 +376,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         Settings.FILE_NAME_ELLIPSIZE.observe(viewLifecycleOwner) { onFileNameEllipsizeChanged(it) }
         Settings.FILE_NAME_LINES.observe(viewLifecycleOwner) { onFileNameLinesChanged(it) }
         viewModel.fileListLiveData.observe(viewLifecycleOwner) { onFileListChanged(it) }
+        CryptomatorVaults.lockCountLiveData.observe(viewLifecycleOwner, this::onVaultLocked)
         Settings.FILE_LIST_SHOW_HIDDEN_FILES.observe(viewLifecycleOwner) {
             onShowHiddenFilesChanged(it)
         }
@@ -385,6 +385,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun onResume() {
         super.onResume()
 
+        CryptomatorVaults.lockUnused()
         if (!viewModel.isNotificationPermissionRequested) {
             ensureStorageAccess()
         }
@@ -604,8 +605,24 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateViewSortMenuItems()
     }
 
+    private fun onVaultLocked(lockCount: Int) {
+        if (lockCount == viewModel.handledVaultLockCount) {
+            return
+        }
+        viewModel.handledVaultLockCount = lockCount
+        val path = currentPath
+        if (path.isCryptomatorPath
+            && !CryptomatorVaults.isUnlocked(path.cryptomatorVaultDirectory)) {
+            // This hides the files and asks for the password.
+            viewModel.reload()
+        }
+    }
+
     private fun onFileListChanged(stateful: Stateful<List<FileItem>>) {
-        val files = stateful.value
+        val isVaultLocked =
+            (stateful as? Failure)?.throwable is VaultPasswordRequiredException
+        // Don't keep showing the files of a vault that has been locked.
+        val files = if (isVaultLocked) null else stateful.value
         val isSearching = viewModel.searchState.isSearching
         when {
             stateful is Failure -> binding.toolbar.setSubtitle(R.string.error)
@@ -691,8 +708,6 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     private fun lockVault() {
         val vaultDirectory = currentPath.cryptomatorVaultDirectory
         CryptomatorVaults.lock(vaultDirectory)
-        // Don't keep decrypted thumbnails.
-        requireContext().imageLoader.memoryCache?.clear()
         viewModel.offeredVaultDirectories.add(vaultDirectory)
         navigateTo(vaultDirectory.parent ?: vaultDirectory)
         showToast(R.string.vault_locked)

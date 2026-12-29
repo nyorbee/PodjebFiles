@@ -33,7 +33,15 @@ import org.cryptomator.cryptolib.v2.CryptorProviderImpl as GcmCryptorProvider
  *
  * @see "https://docs.cryptomator.org/security/vault/"
  */
-class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable {
+class VaultCryptor private constructor(
+    private val cryptor: Cryptor,
+    /** Longer encrypted names are stored in another way. */
+    private val maxCiphertextNameLength: Int
+) : Closeable {
+    /** Called each time the key is used. */
+    @Volatile
+    var onUsed: (() -> Unit)? = null
+
     private val headerSize = cryptor.fileHeaderCryptor().headerSize()
     val cleartextChunkSize = cryptor.fileContentCryptor().cleartextChunkSize()
     val ciphertextChunkSize = cryptor.fileContentCryptor().ciphertextChunkSize()
@@ -66,14 +74,46 @@ class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable
             // This would lead somewhere else when copying the file.
             return null
         }
+        val normalizedName = name.toVaultName()
         if (conflictSuffix.isEmpty()) {
-            return name
+            return normalizedName
         }
         // Clients of cloud storage rename files like "ENCRYPTED (conflict).c9r".
-        val dotIndex = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        val dotIndex = normalizedName.lastIndexOf('.').takeIf { it > 0 } ?: normalizedName.length
         val suffix = conflictSuffix.replace('/', '_')
-        return name.substring(0, dotIndex) + suffix + name.substring(dotIndex)
+        return normalizedName.substring(0, dotIndex) + suffix + normalizedName.substring(dotIndex)
     }
+
+    /** @return the name including the extension */
+    @Throws(IOException::class)
+    fun encryptName(name: String, directoryId: String): String =
+        checked {
+            cryptor.fileNameCryptor().encryptFilename(
+                BaseEncoding.base64Url(), name, directoryId.toByteArray(Charsets.UTF_8)
+            )
+        } + ".c9r"
+
+    /** @return what to use instead if the encrypted name is too long, otherwise `null` */
+    fun getShortenedName(ciphertextName: String): String? {
+        if (ciphertextName.length <= maxCiphertextNameLength) {
+            return null
+        }
+        val hash = MessageDigest.getInstance("SHA-1")
+            .digest(ciphertextName.toByteArray(Charsets.UTF_8))
+        return BaseEncoding.base64Url().encode(hash) + ".c9s"
+    }
+
+    /** Each file has its own random key, which is stored in the header. */
+    @Throws(IOException::class)
+    fun createHeader(): FileHeader = checked { cryptor.fileHeaderCryptor().create() }
+
+    @Throws(IOException::class)
+    fun encryptHeader(header: FileHeader): ByteBuffer =
+        checked { cryptor.fileHeaderCryptor().encryptHeader(header) }
+
+    @Throws(IOException::class)
+    fun encryptChunk(header: FileHeader, chunkIndex: Long, chunk: ByteBuffer): ByteBuffer =
+        checked { cryptor.fileContentCryptor().encryptChunk(chunk, chunkIndex, header) }
 
     fun getCleartextSize(ciphertextSize: Long): Long =
         try {
@@ -113,6 +153,7 @@ class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable
 
     private fun <T> checked(block: () -> T): T =
         try {
+            onUsed?.invoke()
             block()
         } catch (e: CryptoException) {
             throw IOException("The encrypted data is damaged or was changed", e)
@@ -136,6 +177,7 @@ class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable
         private const val KEY_ID_SCHEME = "masterkeyfile:"
         private const val HUB_KEY_ID_SCHEME = "hub+"
         private const val VAULT_FORMAT = 8
+        private const val DEFAULT_MAX_CIPHERTEXT_NAME_LENGTH = 220
 
         private val NAME_REGEX = Regex("([A-Za-z0-9_-]{20,}={0,2})(.*)\\.c9r")
 
@@ -185,7 +227,11 @@ class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable
                     else ->
                         throw UnsupportedVaultException(UnsupportedVaultException.Reason.UNKNOWN)
                 }
-                return VaultCryptor(provider.provide(masterkey.copy(), SecureRandom()))
+                val maxNameLength = payload.get("shorteningThreshold")?.asInt
+                    ?: DEFAULT_MAX_CIPHERTEXT_NAME_LENGTH
+                return VaultCryptor(
+                    provider.provide(masterkey.copy(), SecureRandom()), maxNameLength
+                )
             } finally {
                 masterkey.destroy()
             }
@@ -220,6 +266,9 @@ class VaultCryptor private constructor(private val cryptor: Cryptor) : Closeable
             get(name)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
     }
 }
+
+/** Names are always stored in this form, but other apps may use the other one. */
+internal fun String.toVaultName(): String = Normalizer.normalize(this, Normalizer.Form.NFC)
 
 class WrongPasswordException(cause: Throwable? = null) : IOException("Wrong password", cause)
 

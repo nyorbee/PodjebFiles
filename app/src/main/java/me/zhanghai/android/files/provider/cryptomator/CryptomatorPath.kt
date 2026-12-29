@@ -7,17 +7,19 @@ package me.zhanghai.android.files.provider.cryptomator
 
 import android.os.Parcel
 import android.os.Parcelable
+import java.io.File
+import java.io.IOException
 import java8.nio.file.LinkOption
 import java8.nio.file.Path
+import java8.nio.file.ProviderMismatchException
 import java8.nio.file.WatchEvent
 import java8.nio.file.WatchKey
 import java8.nio.file.WatchService
 import me.zhanghai.android.files.provider.common.ByteString
 import me.zhanghai.android.files.provider.common.ByteStringListPath
+import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.toByteString
 import me.zhanghai.android.files.util.readParcelable
-import java.io.File
-import java.io.IOException
 
 internal class CryptomatorPath : ByteStringListPath<CryptomatorPath> {
     private val fileSystem: CryptomatorFileSystem
@@ -74,7 +76,10 @@ internal class CryptomatorPath : ByteStringListPath<CryptomatorPath> {
         events: Array<WatchEvent.Kind<*>>,
         vararg modifiers: WatchEvent.Modifier
     ): WatchKey {
-        throw UnsupportedOperationException()
+        if (watcher !is LocalWatchService) {
+            throw ProviderMismatchException(watcher.toString())
+        }
+        return watcher.register(this, events, *modifiers)
     }
 
     private constructor(source: Parcel) : super(source) {

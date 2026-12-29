@@ -200,4 +200,10 @@ object Settings {
             R.string.pref_key_read_remote_video_for_thumbnail,
             R.bool.pref_default_value_read_remote_video_for_thumbnail
         )
+
+    /** `0` for never. */
+    val VAULT_LOCK_MINUTES: SettingLiveData<Int> =
+        IntegerSettingLiveData(
+            R.string.pref_key_vault_lock_minutes, R.integer.pref_default_value_vault_lock_minutes
+        )
 }

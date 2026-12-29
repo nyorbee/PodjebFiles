@@ -26,7 +26,9 @@ internal class CryptomatorFileAttributeView(
         lastAccessTime: FileTime?,
         createTime: FileTime?
     ) {
-        throw UnsupportedOperationException()
+        path.fileSystem.editor.setTimes(
+            path.vaultNames, lastModifiedTime, lastAccessTime, createTime
+        )
     }
 
     companion object {

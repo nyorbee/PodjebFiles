@@ -11,18 +11,19 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
+import java.io.Closeable
 import java8.nio.file.Path
 import me.zhanghai.android.files.file.FileItem
 import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
 import me.zhanghai.android.files.provider.archive.archiveRefresh
 import me.zhanghai.android.files.provider.archive.isArchivePath
+import me.zhanghai.android.files.provider.cryptomator.CryptomatorVaults
 import me.zhanghai.android.files.provider.cryptomator.cryptomatorRefresh
 import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 import me.zhanghai.android.files.util.CloseableLiveData
 import me.zhanghai.android.files.util.Stateful
 import me.zhanghai.android.files.util.valueCompat
-import java.io.Closeable
 
 // TODO: Use SavedStateHandle to save state.
 class FileListViewModel : ViewModel() {
@@ -45,6 +46,7 @@ class FileListViewModel : ViewModel() {
     /** So that we only ask once for each of them. */
     var handledVaultException: Throwable? = null
     val offeredVaultDirectories = mutableSetOf<Path>()
+    var handledVaultLockCount = CryptomatorVaults.lockCountLiveData.valueCompat
 
     private val _searchStateLiveData = MutableLiveData(SearchState(false, ""))
     val searchStateLiveData: LiveData<SearchState> = _searchStateLiveData

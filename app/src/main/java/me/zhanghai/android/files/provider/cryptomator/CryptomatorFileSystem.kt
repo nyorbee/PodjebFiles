@@ -7,6 +7,7 @@ package me.zhanghai.android.files.provider.cryptomator
 
 import android.os.Parcel
 import android.os.Parcelable
+import java.io.IOException
 import java8.nio.file.FileStore
 import java8.nio.file.FileSystem
 import java8.nio.file.Path
@@ -17,8 +18,8 @@ import java8.nio.file.spi.FileSystemProvider
 import me.zhanghai.android.files.provider.common.ByteString
 import me.zhanghai.android.files.provider.common.ByteStringBuilder
 import me.zhanghai.android.files.provider.common.ByteStringListPathCreator
+import me.zhanghai.android.files.provider.common.LocalWatchService
 import me.zhanghai.android.files.provider.common.toByteString
-import java.io.IOException
 
 internal class CryptomatorFileSystem(
     private val provider: CryptomatorFileSystemProvider,
@@ -41,6 +42,9 @@ internal class CryptomatorFileSystem(
     val reader: VaultReader
         get() = CryptomatorVaults.getReader(vaultDirectory)
 
+    val editor: VaultEditor
+        get() = VaultEditor(reader)
+
     override fun provider(): FileSystemProvider = provider
 
     // The key is kept by CryptomatorVaults.
@@ -48,7 +52,7 @@ internal class CryptomatorFileSystem(
 
     override fun isOpen(): Boolean = true
 
-    override fun isReadOnly(): Boolean = true
+    override fun isReadOnly(): Boolean = vaultDirectory.fileSystem.isReadOnly
 
     override fun getSeparator(): String = SEPARATOR_STRING
 
@@ -85,10 +89,7 @@ internal class CryptomatorFileSystem(
     }
 
     @Throws(IOException::class)
-    override fun newWatchService(): WatchService {
-        // TODO
-        throw UnsupportedOperationException()
-    }
+    override fun newWatchService(): WatchService = LocalWatchService()
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {

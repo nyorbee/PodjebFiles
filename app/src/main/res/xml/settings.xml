@@ -131,6 +131,14 @@
             android:summary="@string/settings_read_remote_video_for_thumbnail_summary" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/settings_vault_title">
+
+        <Preference
+            android:key="@string/pref_key_vault_lock"
+            android:title="@string/settings_vault_lock_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/settings_backup_title">
 
         <Preference

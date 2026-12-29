@@ -49,10 +49,8 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
 
     private fun loadDirectory(path: List<String>): Directory {
         val id = getDirectoryId(path)
-        val entries = LinkedHashMap<String, Entry>()
-        val ciphertextDirectory = cryptor.getDirectoryPath(id)
-            .fold(vaultDirectory) { parent, name -> parent.resolve(name) }
-        val directoryStream = Files.newDirectoryStream(ciphertextDirectory)
+        val entries = ConcurrentHashMap<String, Entry>()
+        val directoryStream = Files.newDirectoryStream(getContentDirectory(id))
         try {
             for (file in directoryStream) {
                 val entry = try {
@@ -62,7 +60,7 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
                     e.printStackTrace()
                     null
                 } ?: continue
-                entries.getOrPut(entry.name) { entry }
+                entries.putIfAbsent(entry.name, entry)
             }
         } catch (e: DirectoryIteratorException) {
             throw e.cause!!
@@ -75,7 +73,32 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
         return Directory(id, entries).also { directories[path] = it }
     }
 
-    private fun getDirectoryId(path: List<String>): String {
+    /** The directory with the encrypted files of a directory. */
+    internal fun getContentDirectory(directoryId: String): Path =
+        cryptor.getDirectoryPath(directoryId)
+            .fold(vaultDirectory) { parent, name -> parent.resolve(name) }
+
+    /** Like [getDirectoryId], but without reading it again if possible. */
+    internal fun getCachedDirectoryId(path: List<String>): String =
+        directories[path]?.id ?: getDirectoryId(path)
+
+    /** Tell about a change that we made, so that directories don't have to be listed again. */
+    internal fun onEntryChanged(file: List<String>, entry: Entry?) {
+        val entries = directories[file.dropLast(1)]?.entries ?: return
+        if (entry != null) {
+            entries[file.last()] = entry
+        } else {
+            entries.remove(file.last())
+        }
+    }
+
+    internal fun onDirectoryRemoved(directory: List<String>) {
+        directories.keys.removeAll {
+            it.size >= directory.size && it.subList(0, directory.size) == directory
+        }
+    }
+
+    internal fun getDirectoryId(path: List<String>): String {
         if (path.isEmpty()) {
             return ROOT_DIRECTORY_ID
         }
@@ -87,7 +110,7 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
             .toString(Charsets.UTF_8)
         if (id.isEmpty()) {
             // This would be the root directory again.
-            throw IOException("The encrypted folder is damaged: ${path.toDisplayString()}")
+            throw EmptyDirectoryIdException(path)
         }
         return id
     }
@@ -105,7 +128,13 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
                 val longName = readSmallFile(file.resolve(LONG_NAME_FILE_NAME))
                     .toString(Charsets.UTF_8)
                 val name = cryptor.decryptName(longName, directoryId) ?: return null
-                val contentFile = findContentFile(file)
+                val children = listChildNames(file)
+                if (children.none { it in LONG_NAME_REQUIRED_FILE_NAMES }) {
+                    // Left behind by an interrupted operation.
+                    return null
+                }
+                val contentFile = file.resolve(LONG_NAME_CONTENT_FILE_NAME)
+                    .takeIf { LONG_NAME_CONTENT_FILE_NAME in children }
                 val attributes = Files.readAttributes(
                     contentFile ?: file, BasicFileAttributes::class.java
                 )
@@ -115,13 +144,10 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
         }
     }
 
-    /** @return `null` if this isn't a file */
-    private fun findContentFile(longNameDirectory: Path): Path? {
-        val directoryStream = Files.newDirectoryStream(longNameDirectory)
+    private fun listChildNames(directory: Path): List<String> {
+        val directoryStream = Files.newDirectoryStream(directory)
         try {
-            return directoryStream.find {
-                it.fileName.toString() == LONG_NAME_CONTENT_FILE_NAME
-            }
+            return directoryStream.map { it.fileName.toString() }
         } catch (e: DirectoryIteratorException) {
             throw e.cause!!
         } finally {
@@ -145,16 +171,18 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
         )
     }
 
-    private fun readSmallFile(file: Path): ByteArray = readSmallFile(file, MAX_SMALL_FILE_SIZE)
-
-    private fun List<String>.toDisplayString(): String = joinToString("/", "/")
+    internal fun readSmallFile(file: Path): ByteArray = readSmallFile(file, MAX_SMALL_FILE_SIZE)
 
     override fun close() {
         cryptor.close()
         directories.clear()
     }
 
-    private class Directory(val id: String, val entries: Map<String, Entry>)
+    internal class EmptyDirectoryIdException(
+        path: List<String>
+    ) : IOException("The encrypted folder is damaged: ${path.toDisplayString()}")
+
+    private class Directory(val id: String, val entries: MutableMap<String, Entry>)
 
     class Entry(
         val name: String,
@@ -169,13 +197,20 @@ class VaultReader(private val vaultDirectory: Path, val cryptor: VaultCryptor) :
     )
 
     companion object {
+        internal fun List<String>.toDisplayString(): String = joinToString("/", "/")
+
         private const val ROOT_DIRECTORY_ID = ""
-        private const val EXTENSION = ".c9r"
-        private const val LONG_NAME_EXTENSION = ".c9s"
-        private const val DIRECTORY_FILE_NAME = "dir.c9r"
-        private const val DIRECTORY_ID_BACKUP_FILE_NAME = "dirid.c9r"
-        private const val LONG_NAME_FILE_NAME = "name.c9s"
-        private const val LONG_NAME_CONTENT_FILE_NAME = "contents.c9r"
+        internal const val EXTENSION = ".c9r"
+        internal const val LONG_NAME_EXTENSION = ".c9s"
+        internal const val DIRECTORY_FILE_NAME = "dir.c9r"
+        internal const val DIRECTORY_ID_BACKUP_FILE_NAME = "dirid.c9r"
+        internal const val LONG_NAME_FILE_NAME = "name.c9s"
+        internal const val LONG_NAME_CONTENT_FILE_NAME = "contents.c9r"
+        internal const val SYMBOLIC_LINK_FILE_NAME = "symlink.c9r"
+
+        private val LONG_NAME_REQUIRED_FILE_NAMES = setOf(
+            LONG_NAME_CONTENT_FILE_NAME, DIRECTORY_FILE_NAME, SYMBOLIC_LINK_FILE_NAME
+        )
 
         private const val MAX_DIRECTORY_COUNT = 200
         private const val MAX_SMALL_FILE_SIZE = 64 * 1024

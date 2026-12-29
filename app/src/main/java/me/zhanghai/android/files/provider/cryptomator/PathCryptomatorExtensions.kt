@@ -11,7 +11,8 @@ import java8.nio.file.ProviderMismatchException
 
 /** The names of the file in the vault, starting from its root. */
 internal val CryptomatorPath.vaultNames: List<String>
-    get() = toAbsolutePath().normalize().nameByteStrings.map { it.toString() }
+    get() = toAbsolutePath().normalize().nameByteStrings
+        .map { it.toString().toVaultName() }
 
 val Path.cryptomatorVaultDirectory: Path
     get() {

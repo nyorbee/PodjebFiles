@@ -789,7 +789,7 @@
     <string name="vault_forget_password">Forget saved password</string>
     <string name="vault_password_forgotten">Saved password removed</string>
     <string name="vault_open_title">Cryptomator vault</string>
-    <string name="vault_open_message">There is an encrypted vault in this folder. Its files can be viewed and copied, but not changed yet.</string>
+    <string name="vault_open_message">There is an encrypted vault in this folder. Open it?</string>
     <string name="vault_open">Open</string>
     <string name="vault_open_and_add">Open and add to list</string>
     <string name="vault_error_locked">The vault is locked. Refresh to enter the password.</string>
@@ -811,6 +811,16 @@
     <string name="vault_fingerprint_use_password">Enter password</string>
     <string name="vault_fingerprint_error">The saved password couldn’t be read. Enter it.</string>
     <string name="vault_fingerprint_error_changed">Fingerprints on this phone have changed. Enter the password and save it again.</string>
+    <string name="settings_vault_title">Cryptomator vaults</string>
+    <string name="settings_vault_lock_title">Automatic locking</string>
+    <string name="settings_vault_lock_never">Don’t lock automatically</string>
+    <string name="settings_vault_lock_after">Lock when not used for</string>
+    <string name="settings_vault_lock_minutes">Minutes</string>
+    <string name="settings_vault_lock_error">Enter a number from 1 to %1$d</string>
+    <plurals name="settings_vault_lock_summary">
+        <item quantity="one">After %1$d minute without use</item>
+        <item quantity="other">After %1$d minutes without use</item>
+    </plurals>
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_export_title">Export settings</string>
     <string name="settings_backup_export_summary">Servers with passwords, bookmarks and all options, in an encrypted file</string>

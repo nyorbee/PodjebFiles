@@ -96,4 +96,7 @@
     <bool name="pref_default_value_read_remote_video_for_thumbnail">false</bool>
     <string name="pref_key_backup_export">key_backup_export</string>
     <string name="pref_key_backup_import">key_backup_import</string>
+    <string name="pref_key_vault_lock_minutes">key_vault_lock_minutes</string>
+    <integer name="pref_default_value_vault_lock_minutes">15</integer>
+    <string name="pref_key_vault_lock">key_vault_lock</string>
 </resources>

@@ -56,6 +56,11 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
             }
         }
 
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_vault_lock))!!
+            .setOnPreferenceClickListener {
+                VaultLockDialogFragment.show(this)
+                true
+            }
         preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_backup_export))!!
             .setOnPreferenceClickListener {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -88,6 +93,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
         //Settings.NIGHT_MODE.observe(viewLifecycleOwner) { NightModeHelper.sync() }
         //Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
         Settings.THEME_COLOR.observe(viewLifecycleOwner, this::onThemeColorChanged)
+        Settings.VAULT_LOCK_MINUTES.observe(viewLifecycleOwner, this::onVaultLockMinutesChanged)
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
         Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner, this::onBlackNightModeChanged)
@@ -186,6 +192,16 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
             .component!!
         application.startActivity(Intent.makeRestartActivityTask(component))
         Runtime.getRuntime().exit(0)
+    }
+
+    private fun onVaultLockMinutesChanged(minutes: Int) {
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_vault_lock))!!
+            .summary =
+            if (minutes > 0) {
+                resources.getQuantityString(R.plurals.settings_vault_lock_summary, minutes, minutes)
+            } else {
+                getString(R.string.settings_vault_lock_never)
+            }
     }
 
     private fun onThemeColorChanged(themeColor: ThemeColor) {
