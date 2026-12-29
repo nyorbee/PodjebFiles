@@ -40,6 +40,7 @@ import me.zhanghai.android.files.util.finish
 import me.zhanghai.android.files.util.getState
 import me.zhanghai.android.files.util.mediumAnimTime
 import me.zhanghai.android.files.util.putState
+import me.zhanghai.android.files.util.getQuantityString
 import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.startActivitySafe
 import me.zhanghai.android.files.util.withChooser
@@ -147,6 +148,15 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
         when (item.itemId) {
             R.id.action_delete -> {
+                // Podjebfiles: only ask when it can't be undone.
+                if (Trash.acceptsAll(listOf(currentPath))) {
+                    moveToTrash(currentPath)
+                } else {
+                    confirmDelete()
+                }
+                true
+            }
+            R.id.action_delete_permanently -> {
                 confirmDelete()
                 true
             }
@@ -165,19 +175,20 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
         delete(path) { path.delete() }
     }
 
-    override fun moveToTrash(path: Path) {
+    private fun moveToTrash(path: Path) {
         delete(path) {
             val trashDirectory = Trash.getDirectoryFor(path)
                 ?: throw IOException(getString(R.string.trash_unsupported))
             trashDirectory.add(path)
             Trash.notifyChanged()
+            showToast(getQuantityString(R.plurals.trash_moved_format, 1, 1))
         }
     }
 
     private fun delete(path: Path, action: () -> Unit) {
         try {
             action()
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             e.printStackTrace()
             showToast(e.toString())
             return

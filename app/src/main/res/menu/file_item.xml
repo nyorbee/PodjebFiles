@@ -54,4 +54,8 @@
     <item
         android:id="@+id/action_properties"
         android:title="@string/file_item_action_properties" />
+
+    <item
+        android:id="@+id/action_delete_permanently"
+        android:title="@string/trash_delete_permanently" />
 </menu>

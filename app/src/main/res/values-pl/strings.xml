@@ -762,13 +762,14 @@
     <string name="vault_fingerprint_error_changed">Odciski palców w telefonie się zmieniły. Wpisz hasło i zapisz je jeszcze raz.</string>
     <string name="navigation_storage_used_format">%1$s zajęte</string>
     <string name="trash_title">Kosz</string>
-    <string name="trash_move">Do kosza</string>
+    <string name="trash_undo">Cofnij</string>
+    <string name="trash_permanent_hint">Tego nie da się cofnąć.</string>
     <string name="trash_delete_permanently">Usuń na stałe</string>
     <string name="trash_restore">Przywróć</string>
     <string name="trash_empty">Opróżnij kosz</string>
     <string name="trash_is_empty">Kosz jest pusty</string>
     <string name="trash_unknown_path">Nieznane miejsce, wróci do głównego folderu</string>
-    <string name="trash_unsupported">Tych plików nie da się przenieść do kosza, zostaną usunięte na stałe.</string>
+    <string name="trash_unsupported">Tego pliku nie da się przenieść do kosza.</string>
     <string name="trash_never_hint">Pliki zostają w koszu, dopóki ich nie usuniesz.</string>
     <string name="trash_empty_message">Usunąć na stałe wszystko z kosza?</string>
     <string name="trash_move_progress">Przenoszenie do kosza</string>

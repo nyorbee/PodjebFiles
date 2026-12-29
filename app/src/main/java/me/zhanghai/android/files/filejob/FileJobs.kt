@@ -86,6 +86,7 @@ import me.zhanghai.android.files.provider.common.setSeLinuxContext
 import me.zhanghai.android.files.provider.common.toByteString
 import me.zhanghai.android.files.provider.common.toModeString
 import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.trash.MovedToTrash
 import me.zhanghai.android.files.trash.Trash
 import me.zhanghai.android.files.trash.TrashItem
 import me.zhanghai.android.files.trash.TrashProgress
@@ -1011,7 +1012,7 @@ class MoveToTrashFileJob(private val paths: List<Path>) : FileJob() {
         val pathsToMove = paths.filter { path ->
             paths.none { it != path && path.startsWith(it) }
         }
-        var movedCount = 0
+        val movedItems = mutableListOf<TrashItem>()
         try {
             runForEach(
                 pathsToMove, R.string.trash_move_progress, R.string.trash_move_error_format,
@@ -1019,15 +1020,12 @@ class MoveToTrashFileJob(private val paths: List<Path>) : FileJob() {
             ) {
                 val trashDirectory = Trash.getDirectoryFor(it)
                     ?: throw IOException(getString(R.string.trash_unsupported))
-                trashDirectory.add(it)
-                ++movedCount
+                movedItems.add(trashDirectory.add(it))
             }
         } finally {
-            if (movedCount > 0) {
+            if (movedItems.isNotEmpty()) {
                 Trash.notifyChanged()
-                showToast(
-                    getQuantityString(R.plurals.trash_moved_format, movedCount, movedCount)
-                )
+                Trash.movedLiveData.postValue(MovedToTrash(movedItems))
             }
         }
     }
@@ -1089,14 +1087,17 @@ private fun <T> FileJob.runForEach(
             action(item)
         } catch (e: InterruptedIOException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
+            // Not only IOException, so that the others are still processed.
             e.printStackTrace()
-            error = error ?: getString(
-                errorRes, getName(item), e.localizedMessage ?: e.toString()
-            )
+            error = error ?: getString(errorRes, getName(item), e.toString())
         }
     }
-    error?.let { showToast(it, Toast.LENGTH_LONG) }
+    if (error != null) {
+        showErrorDialog(
+            getString(titleRes), error, null, false, getString(android.R.string.ok), null, null
+        )
+    }
 }
 
 @Throws(IOException::class)

@@ -106,6 +106,8 @@ import me.zhanghai.android.files.ui.ScrollingViewOnApplyWindowInsetsListener
 import me.zhanghai.android.files.ui.SpeedDialViewOnBackPressedCallback
 import me.zhanghai.android.files.ui.ThemedFastScroller
 import me.zhanghai.android.files.ui.ToolbarActionMode
+import me.zhanghai.android.files.trash.MovedToTrash
+import me.zhanghai.android.files.trash.Trash
 import me.zhanghai.android.files.util.DebouncedRunnable
 import me.zhanghai.android.files.util.Failure
 import me.zhanghai.android.files.util.Loading
@@ -141,6 +143,7 @@ import me.zhanghai.android.files.util.valueCompat
 import me.zhanghai.android.files.util.viewModels
 import me.zhanghai.android.files.util.withChooser
 import me.zhanghai.android.files.viewer.image.ImageViewerActivity
+import com.google.android.material.snackbar.Snackbar
 
 class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.Listener,
     ConfirmReplaceFileDialogFragment.Listener, OpenApkDialogFragment.Listener,
@@ -390,6 +393,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         Settings.FILE_NAME_LINES.observe(viewLifecycleOwner) { onFileNameLinesChanged(it) }
         viewModel.fileListLiveData.observe(viewLifecycleOwner) { onFileListChanged(it) }
         OpenFileProgressDialog(requireContext()).observe(viewLifecycleOwner)
+        Trash.movedLiveData.observe(viewLifecycleOwner) { onMovedToTrash(it) }
         CryptomatorVaults.lockCountLiveData.observe(viewLifecycleOwner, this::onVaultLocked)
         Settings.FILE_LIST_SHOW_HIDDEN_FILES.observe(viewLifecycleOwner) {
             onShowHiddenFilesChanged(it)
@@ -1004,6 +1008,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     }
                 )
             menu.findItem(R.id.action_delete).isVisible = !isAnyFileReadOnly
+            menu.findItem(R.id.action_delete_permanently).isVisible =
+                files.all { it.path.isLinuxPath }
             val areAllFilesArchiveFiles = files.all { it.isArchiveFile }
             menu.findItem(R.id.action_extract).isVisible = areAllFilesArchiveFiles
             val isCurrentPathReadOnly = viewModel.currentPath.fileSystem.isReadOnly
@@ -1046,6 +1052,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                 true
             }
             R.id.action_delete -> {
+                deleteFilesToTrash(viewModel.selectedFiles)
+                true
+            }
+            R.id.action_delete_permanently -> {
                 confirmDeleteFiles(viewModel.selectedFiles)
                 true
             }
@@ -1097,17 +1107,42 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         viewModel.selectFiles(files, false)
     }
 
+    // Podjebfiles: only ask when it can't be undone.
+    private fun deleteFilesToTrash(files: FileItemSet) {
+        if (Trash.acceptsAll(files.map { it.path })) {
+            FileJobService.moveToTrash(makePathListForJob(files), requireContext())
+            viewModel.selectFiles(files, false)
+        } else {
+            confirmDeleteFiles(files)
+        }
+    }
+
+    private fun onMovedToTrash(movedToTrash: MovedToTrash?) {
+        movedToTrash ?: return
+        Trash.movedLiveData.value = null
+        if (!movedToTrash.isRecent) {
+            return
+        }
+        val items = movedToTrash.items
+        val text = getQuantityString(R.plurals.trash_moved_format, items.size, items.size)
+        Snackbar.make(binding.recyclerView, text, 6000)
+            .setAction(R.string.trash_undo) {
+                FileJobService.restoreFromTrash(items, application)
+            }
+            .apply {
+                if (binding.speedDialView.isVisible) {
+                    anchorView = binding.speedDialView
+                }
+            }
+            .show()
+    }
+
     private fun confirmDeleteFiles(files: FileItemSet) {
         ConfirmDeleteFilesDialogFragment.show(files, this)
     }
 
     override fun deleteFiles(files: FileItemSet) {
         FileJobService.delete(makePathListForJob(files), requireContext())
-        viewModel.selectFiles(files, false)
-    }
-
-    override fun moveFilesToTrash(files: FileItemSet) {
-        FileJobService.moveToTrash(makePathListForJob(files), requireContext())
         viewModel.selectFiles(files, false)
     }
 
@@ -1450,7 +1485,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         copyFiles(fileItemSetOf(file))
     }
 
-    override fun confirmDeleteFile(file: FileItem) {
+    override fun deleteFile(file: FileItem) {
+        deleteFilesToTrash(fileItemSetOf(file))
+    }
+
+    override fun confirmDeleteFilePermanently(file: FileItem) {
         confirmDeleteFiles(fileItemSetOf(file))
     }
 

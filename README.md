@@ -43,7 +43,7 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 
 ### File list
 - **New look** – colored tiles for the types of files, the date on the right and thin lines between files. Folders on the phone show the number of items.
-- **Trash** – deleted files on the phone and SD cards go to the trash, from where they can be restored. They are deleted permanently after 30 days, or after a time that you choose. *Delete permanently* is the other button. Files on servers and in vaults are deleted at once.
+- **Trash** – deleted files on the phone and SD cards go to the trash, from where they can be restored. They are deleted permanently after 30 days, or after a time that you choose. Deleting shows no question, only an *Undo* button. *Delete permanently* is a separate item in the menu. Files on servers and in vaults are deleted at once.
 - **Side menu in sections** – locations, folders and bookmarks can be collapsed. Storage of the phone shows how much is used, and servers show their address. Nextcloud and other WebDAV servers show their used space.
 - **Whole file names** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
 

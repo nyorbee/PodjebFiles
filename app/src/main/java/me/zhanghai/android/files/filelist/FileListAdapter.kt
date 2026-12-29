@@ -37,6 +37,7 @@ import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.file.tileColorRes
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.common.isEncrypted
+import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.ui.AnimatedListAdapter
 import me.zhanghai.android.files.ui.CheckableForegroundLinearLayout
@@ -393,6 +394,7 @@ class FileListAdapter(
             .setTitle(if (isArchivePath) R.string.file_item_action_extract else R.string.copy)
         menu.findItem(R.id.action_delete).isVisible = !isReadOnly
         menu.findItem(R.id.action_rename).isVisible = !isReadOnly
+        menu.findItem(R.id.action_delete_permanently).isVisible = path.isLinuxPath
         menu.findItem(R.id.action_extract).isVisible = file.isArchiveFile
         menu.findItem(R.id.action_archive).isVisible = !isArchivePath
         menu.findItem(R.id.action_add_bookmark).isVisible = isDirectory
@@ -411,7 +413,11 @@ class FileListAdapter(
                     true
                 }
                 R.id.action_delete -> {
-                    listener.confirmDeleteFile(file)
+                    listener.deleteFile(file)
+                    true
+                }
+                R.id.action_delete_permanently -> {
+                    listener.confirmDeleteFilePermanently(file)
                     true
                 }
                 R.id.action_rename -> {
@@ -544,7 +550,8 @@ class FileListAdapter(
         fun openFileWith(file: FileItem)
         fun cutFile(file: FileItem)
         fun copyFile(file: FileItem)
-        fun confirmDeleteFile(file: FileItem)
+        fun deleteFile(file: FileItem)
+        fun confirmDeleteFilePermanently(file: FileItem)
         fun showRenameFileDialog(file: FileItem)
         fun extractFile(file: FileItem)
         fun showCreateArchiveDialog(file: FileItem)

@@ -63,11 +63,14 @@ class TrashDirectory(private val volumeDirectory: Path) {
     }
 
     @Throws(IOException::class)
-    fun add(path: Path, timeMillis: Long = System.currentTimeMillis()) {
+    fun add(path: Path, timeMillis: Long = System.currentTimeMillis()): TrashItem {
         require(accepts(path)) { path.toString() }
+        val attributes = Files.readAttributes(
+            path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS
+        )
         synchronized(lock) {
-            Files.createDirectories(filesDirectory)
-            Files.createDirectories(infoDirectory)
+            createDirectories(filesDirectory)
+            createDirectories(infoDirectory)
             val noMediaFile = directory.resolve(".nomedia")
             if (!Files.exists(noMediaFile)) {
                 Files.write(noMediaFile, ByteArray(0))
@@ -75,6 +78,7 @@ class TrashDirectory(private val volumeDirectory: Path) {
             val id = "$timeMillis-${UUID.randomUUID()}"
             val infoFile = infoDirectory.resolve(id)
             val itemDirectory = filesDirectory.resolve(id)
+            val pathInTrash = itemDirectory.resolve(path.fileName)
             Files.write(
                 infoFile, "$INFO_VERSION\n$timeMillis\n${path.toUri()}\n".toByteArray(),
                 StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW
@@ -82,15 +86,16 @@ class TrashDirectory(private val volumeDirectory: Path) {
             var successful = false
             try {
                 Files.createDirectory(itemDirectory)
-                Files.move(
-                    path, itemDirectory.resolve(path.fileName), StandardCopyOption.ATOMIC_MOVE
-                )
+                Files.move(path, pathInTrash, StandardCopyOption.ATOMIC_MOVE)
                 successful = true
             } finally {
                 if (!successful) {
                     removeEmptyItem(id)
                 }
             }
+            return TrashItem(
+                this, id, pathInTrash, path, timeMillis, attributes.isDirectory, attributes.size()
+            )
         }
     }
 
@@ -146,7 +151,7 @@ class TrashDirectory(private val volumeDirectory: Path) {
             val fallbackPath = volumeDirectory.resolve(item.path.fileName)
             var originalPath = item.originalPath ?: fallbackPath
             try {
-                Files.createDirectories(originalPath.parent)
+                createDirectories(originalPath.parent)
             } catch (e: FileSystemException) {
                 // For example, there is a file with the name of the directory now.
                 e.printStackTrace()
@@ -186,7 +191,7 @@ class TrashDirectory(private val volumeDirectory: Path) {
     fun delete(item: TrashItem) {
         val deletingPath = deletingDirectory.resolve(item.id)
         synchronized(lock) {
-            Files.createDirectories(deletingDirectory)
+            createDirectories(deletingDirectory)
             // From now on the item isn't on the list, so that nobody can restore a half of it.
             Files.move(
                 filesDirectory.resolve(item.id), deletingPath, StandardCopyOption.ATOMIC_MOVE
@@ -210,6 +215,22 @@ class TrashDirectory(private val volumeDirectory: Path) {
             }
         }
         return count
+    }
+
+    // Files.createDirectories() doesn't work, because paths in this app aren't iterable.
+    @Throws(IOException::class)
+    private fun createDirectories(directory: Path) {
+        if (Files.isDirectory(directory)) {
+            return
+        }
+        directory.parent?.let { createDirectories(it) }
+        try {
+            Files.createDirectory(directory)
+        } catch (e: FileAlreadyExistsException) {
+            if (!Files.isDirectory(directory)) {
+                throw e
+            }
+        }
     }
 
     /** The directory is only deleted when there is nothing in it. */
