@@ -80,6 +80,7 @@ import me.zhanghai.android.files.fileproperties.FilePropertiesDialogFragment
 import me.zhanghai.android.files.navigation.BookmarkDirectories
 import me.zhanghai.android.files.navigation.BookmarkDirectory
 import me.zhanghai.android.files.navigation.NavigationFragment
+import me.zhanghai.android.files.navigation.ServerQuotas
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
 import me.zhanghai.android.files.provider.archive.isArchivePath
@@ -290,6 +291,15 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         addOnBackPressedCallback(SpeedDialViewOnBackPressedCallback(binding.speedDialView))
         binding.drawerLayout?.let {
             addOnBackPressedCallback(DrawerLayoutOnBackPressedCallback(it))
+            // Podjebfiles: only ask servers when the user can see the answer.
+            it.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
+                override fun onDrawerOpened(drawerView: View) {
+                    ServerQuotas.refresh()
+                }
+            })
+        }
+        if (binding.persistentDrawerLayout != null) {
+            ServerQuotas.refresh()
         }
 
         if (!viewModel.hasTrail) {
@@ -1093,6 +1103,11 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
 
     override fun deleteFiles(files: FileItemSet) {
         FileJobService.delete(makePathListForJob(files), requireContext())
+        viewModel.selectFiles(files, false)
+    }
+
+    override fun moveFilesToTrash(files: FileItemSet) {
+        FileJobService.moveToTrash(makePathListForJob(files), requireContext())
         viewModel.selectFiles(files, false)
     }
 

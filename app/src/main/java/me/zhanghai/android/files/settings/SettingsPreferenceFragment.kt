@@ -61,6 +61,11 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
                 VaultLockDialogFragment.show(this)
                 true
             }
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_trash_retention))!!
+            .setOnPreferenceClickListener {
+                TrashDaysDialogFragment.show(this)
+                true
+            }
         preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_backup_export))!!
             .setOnPreferenceClickListener {
                 val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -93,6 +98,7 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
         //Settings.NIGHT_MODE.observe(viewLifecycleOwner) { NightModeHelper.sync() }
         //Settings.BLACK_NIGHT_MODE.observe(viewLifecycleOwner) { CustomThemeHelper.sync() }
         Settings.THEME_COLOR.observe(viewLifecycleOwner, this::onThemeColorChanged)
+        Settings.TRASH_DAYS.observe(viewLifecycleOwner, this::onTrashDaysChanged)
         Settings.VAULT_LOCK_MINUTES.observe(viewLifecycleOwner, this::onVaultLockMinutesChanged)
         Settings.MATERIAL_DESIGN_3.observe(viewLifecycleOwner, this::onMaterialDesign3Changed)
         Settings.NIGHT_MODE.observe(viewLifecycleOwner, this::onNightModeChanged)
@@ -192,6 +198,16 @@ class SettingsPreferenceFragment : PreferenceFragmentCompat(),
             .component!!
         application.startActivity(Intent.makeRestartActivityTask(component))
         Runtime.getRuntime().exit(0)
+    }
+
+    private fun onTrashDaysChanged(days: Int) {
+        preferenceScreen.findPreference<Preference>(getString(R.string.pref_key_trash_retention))!!
+            .summary =
+            if (days > 0) {
+                resources.getQuantityString(R.plurals.settings_trash_summary, days, days)
+            } else {
+                getString(R.string.settings_trash_never)
+            }
     }
 
     private fun onVaultLockMinutesChanged(minutes: Int) {

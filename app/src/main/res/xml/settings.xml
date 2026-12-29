@@ -131,6 +131,14 @@
             android:summary="@string/settings_read_remote_video_for_thumbnail_summary" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/trash_title">
+
+        <Preference
+            android:key="@string/pref_key_trash_retention"
+            android:title="@string/settings_trash_title"
+            android:persistent="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/settings_vault_title">
 
         <Preference

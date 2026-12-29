@@ -86,6 +86,9 @@ import me.zhanghai.android.files.provider.common.setSeLinuxContext
 import me.zhanghai.android.files.provider.common.toByteString
 import me.zhanghai.android.files.provider.common.toModeString
 import me.zhanghai.android.files.provider.linux.isLinuxPath
+import me.zhanghai.android.files.trash.Trash
+import me.zhanghai.android.files.trash.TrashItem
+import me.zhanghai.android.files.trash.TrashProgress
 import me.zhanghai.android.files.util.asFileName
 import me.zhanghai.android.files.util.createInstallPackageIntent
 import me.zhanghai.android.files.util.createIntent
@@ -998,6 +1001,102 @@ class DeleteFileJob(private val paths: List<Path>) : FileJob() {
             }
         })
     }
+}
+
+/** Podjebfiles: files that can't be moved stay where they are, they are never deleted instead. */
+class MoveToTrashFileJob(private val paths: List<Path>) : FileJob() {
+    @Throws(IOException::class)
+    override fun run() {
+        // Something inside of another selected directory is moved together with it.
+        val pathsToMove = paths.filter { path ->
+            paths.none { it != path && path.startsWith(it) }
+        }
+        var movedCount = 0
+        try {
+            runForEach(
+                pathsToMove, R.string.trash_move_progress, R.string.trash_move_error_format,
+                { it.fileName.toString() }
+            ) {
+                val trashDirectory = Trash.getDirectoryFor(it)
+                    ?: throw IOException(getString(R.string.trash_unsupported))
+                trashDirectory.add(it)
+                ++movedCount
+            }
+        } finally {
+            if (movedCount > 0) {
+                Trash.notifyChanged()
+                showToast(
+                    getQuantityString(R.plurals.trash_moved_format, movedCount, movedCount)
+                )
+            }
+        }
+    }
+}
+
+class RestoreFromTrashFileJob(private val items: List<TrashItem>) : FileJob() {
+    @Throws(IOException::class)
+    override fun run() {
+        try {
+            runForEach(
+                items, R.string.trash_restore_progress, R.string.trash_restore_error_format,
+                { it.name }, { done -> Trash.postProgress(TrashProgress(true, done, items.size)) }
+            ) { it.trashDirectory.restore(it) }
+        } finally {
+            Trash.postProgress(null)
+            Trash.notifyChanged()
+        }
+    }
+}
+
+class DeleteFromTrashFileJob(private val items: List<TrashItem>) : FileJob() {
+    @Throws(IOException::class)
+    override fun run() {
+        try {
+            runForEach(
+                items, R.string.trash_delete_progress, R.string.trash_delete_error_format,
+                { it.name }, { done -> Trash.postProgress(TrashProgress(false, done, items.size)) }
+            ) { it.trashDirectory.delete(it) }
+        } finally {
+            Trash.postProgress(null)
+            Trash.notifyChanged()
+        }
+    }
+}
+
+/** Continues after an error and tells about the first one in the end. */
+@Throws(InterruptedIOException::class)
+private fun <T> FileJob.runForEach(
+    items: List<T>,
+    @StringRes titleRes: Int,
+    @StringRes errorRes: Int,
+    getName: (T) -> String,
+    onProgress: (Int) -> Unit = {},
+    action: (T) -> Unit
+) {
+    var error: String? = null
+    var lastNotificationTimeMillis = 0L
+    for ((index, item) in items.withIndex()) {
+        throwIfInterrupted()
+        val timeMillis = System.currentTimeMillis()
+        if (timeMillis - lastNotificationTimeMillis >= NOTIFICATION_INTERVAL_MILLIS) {
+            lastNotificationTimeMillis = timeMillis
+            postNotification(
+                getString(titleRes), getName(item), null, null, items.size, index, false, true
+            )
+        }
+        onProgress(index)
+        try {
+            action(item)
+        } catch (e: InterruptedIOException) {
+            throw e
+        } catch (e: IOException) {
+            e.printStackTrace()
+            error = error ?: getString(
+                errorRes, getName(item), e.localizedMessage ?: e.toString()
+            )
+        }
+    }
+    error?.let { showToast(it, Toast.LENGTH_LONG) }
 }
 
 @Throws(IOException::class)

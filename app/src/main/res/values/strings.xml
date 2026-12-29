@@ -825,6 +825,53 @@
     <string name="vault_fingerprint_use_password">Enter password</string>
     <string name="vault_fingerprint_error">The saved password couldn’t be read. Enter it.</string>
     <string name="vault_fingerprint_error_changed">Fingerprints on this phone have changed. Enter the password and save it again.</string>
+    <string name="navigation_storage_used_format">%1$s used</string>
+    <string name="trash_title">Trash</string>
+    <string name="trash_move">To trash</string>
+    <string name="trash_delete_permanently">Delete permanently</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_empty">Empty trash</string>
+    <string name="trash_is_empty">The trash is empty</string>
+    <string name="trash_unknown_path">Unknown place, will be restored to the main folder</string>
+    <string name="trash_unsupported">These files can’t be moved to the trash, they will be deleted permanently.</string>
+    <string name="trash_never_hint">Files stay in the trash until you delete them.</string>
+    <string name="trash_empty_message">Delete everything in the trash permanently?</string>
+    <string name="trash_move_progress">Moving to trash</string>
+    <string name="trash_restore_progress">Restoring from trash</string>
+    <string name="trash_delete_progress">Deleting permanently</string>
+    <string name="trash_restore_progress_format">Restoring %1$d of %2$d (%3$d%%)</string>
+    <string name="trash_delete_progress_format">Deleting %1$d of %2$d (%3$d%%)</string>
+    <string name="trash_move_error_format">“%1$s” wasn’t moved to the trash and is still in its place: %2$s</string>
+    <string name="trash_restore_error_format">“%1$s” wasn’t restored and is still in the trash: %2$s</string>
+    <string name="trash_delete_error_format">“%1$s” wasn’t deleted completely: %2$s</string>
+    <string name="settings_trash_title">Emptying the trash</string>
+    <string name="settings_trash_never">Never delete automatically</string>
+    <string name="settings_trash_after">Delete from the trash after</string>
+    <string name="settings_trash_days">Days</string>
+    <plurals name="trash_days_hint_format">
+        <item quantity="one">Files are deleted from the trash permanently after %1$d day.</item>
+        <item quantity="other">Files are deleted from the trash permanently after %1$d days.</item>
+    </plurals>
+    <plurals name="trash_days_left_format">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="trash_moved_format">
+        <item quantity="one">Moved %1$d item to trash</item>
+        <item quantity="other">Moved %1$d items to trash</item>
+    </plurals>
+    <plurals name="trash_selected_format">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="trash_delete_message_format">
+        <item quantity="one">Delete %1$d selected item permanently?</item>
+        <item quantity="other">Delete %1$d selected items permanently?</item>
+    </plurals>
+    <plurals name="settings_trash_summary">
+        <item quantity="one">After %1$d day</item>
+        <item quantity="other">After %1$d days</item>
+    </plurals>
     <string name="settings_vault_title">Cryptomator vaults</string>
     <string name="settings_vault_lock_title">Automatic locking</string>
     <string name="settings_vault_lock_never">Don’t lock automatically</string>

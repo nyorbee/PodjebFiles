@@ -28,6 +28,7 @@ import me.zhanghai.android.files.databinding.ImageViewerFragmentBinding
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.provider.common.delete
 import me.zhanghai.android.files.ui.DepthPageTransformer
+import me.zhanghai.android.files.trash.Trash
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.ParcelableListParceler
 import me.zhanghai.android.files.util.ParcelableState
@@ -161,8 +162,21 @@ class ImageViewerFragment : Fragment(), ConfirmDeleteDialogFragment.Listener {
     }
 
     override fun delete(path: Path) {
+        delete(path) { path.delete() }
+    }
+
+    override fun moveToTrash(path: Path) {
+        delete(path) {
+            val trashDirectory = Trash.getDirectoryFor(path)
+                ?: throw IOException(getString(R.string.trash_unsupported))
+            trashDirectory.add(path)
+            Trash.notifyChanged()
+        }
+    }
+
+    private fun delete(path: Path, action: () -> Unit) {
         try {
-            path.delete()
+            action()
         } catch (e: IOException) {
             e.printStackTrace()
             showToast(e.toString())

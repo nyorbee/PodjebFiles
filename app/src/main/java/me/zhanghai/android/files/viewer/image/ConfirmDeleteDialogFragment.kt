@@ -14,6 +14,7 @@ import java8.nio.file.Path
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.WriteWith
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.trash.setDeleteMessageAndButtons
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.ParcelableParceler
 import me.zhanghai.android.files.util.args
@@ -28,9 +29,10 @@ class ConfirmDeleteDialogFragment : AppCompatDialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         return MaterialAlertDialogBuilder(requireContext(), theme)
-            .setMessage(getString(R.string.image_viewer_delete_message_format, args.path.fileName))
-            .setPositiveButton(android.R.string.ok) { _, _ -> listener.delete(args.path) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setDeleteMessageAndButtons(
+                getString(R.string.image_viewer_delete_message_format, args.path.fileName),
+                listOf(args.path), { listener.moveToTrash(args.path) }
+            ) { listener.delete(args.path) }
             .create()
     }
 
@@ -45,5 +47,6 @@ class ConfirmDeleteDialogFragment : AppCompatDialogFragment() {
 
     interface Listener {
         fun delete(path: Path)
+        fun moveToTrash(path: Path)
     }
 }

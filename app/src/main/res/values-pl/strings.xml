@@ -760,6 +760,65 @@
     <string name="vault_fingerprint_use_password">Wpisz hasło</string>
     <string name="vault_fingerprint_error">Nie udało się odczytać zapisanego hasła. Wpisz je.</string>
     <string name="vault_fingerprint_error_changed">Odciski palców w telefonie się zmieniły. Wpisz hasło i zapisz je jeszcze raz.</string>
+    <string name="navigation_storage_used_format">%1$s zajęte</string>
+    <string name="trash_title">Kosz</string>
+    <string name="trash_move">Do kosza</string>
+    <string name="trash_delete_permanently">Usuń na stałe</string>
+    <string name="trash_restore">Przywróć</string>
+    <string name="trash_empty">Opróżnij kosz</string>
+    <string name="trash_is_empty">Kosz jest pusty</string>
+    <string name="trash_unknown_path">Nieznane miejsce, wróci do głównego folderu</string>
+    <string name="trash_unsupported">Tych plików nie da się przenieść do kosza, zostaną usunięte na stałe.</string>
+    <string name="trash_never_hint">Pliki zostają w koszu, dopóki ich nie usuniesz.</string>
+    <string name="trash_empty_message">Usunąć na stałe wszystko z kosza?</string>
+    <string name="trash_move_progress">Przenoszenie do kosza</string>
+    <string name="trash_restore_progress">Przywracanie z kosza</string>
+    <string name="trash_delete_progress">Usuwanie na stałe</string>
+    <string name="trash_restore_progress_format">Przywracanie: %1$d z %2$d (%3$d%%)</string>
+    <string name="trash_delete_progress_format">Usuwanie: %1$d z %2$d (%3$d%%)</string>
+    <string name="trash_move_error_format">„%1$s” nie trafiło do kosza i zostało na swoim miejscu: %2$s</string>
+    <string name="trash_restore_error_format">Nie przywrócono „%1$s”, nadal jest w koszu: %2$s</string>
+    <string name="trash_delete_error_format">Nie usunięto całkiem „%1$s”: %2$s</string>
+    <string name="settings_trash_title">Opróżnianie kosza</string>
+    <string name="settings_trash_never">Nie usuwaj automatycznie</string>
+    <string name="settings_trash_after">Usuwaj z kosza po</string>
+    <string name="settings_trash_days">Dni</string>
+    <plurals name="trash_days_hint_format">
+        <item quantity="one">Pliki znikają z kosza na stałe po %1$d dniu.</item>
+        <item quantity="few">Pliki znikają z kosza na stałe po %1$d dniach.</item>
+        <item quantity="many">Pliki znikają z kosza na stałe po %1$d dniach.</item>
+        <item quantity="other">Pliki znikają z kosza na stałe po %1$d dnia.</item>
+    </plurals>
+    <plurals name="trash_days_left_format">
+        <item quantity="one">jeszcze %1$d dzień</item>
+        <item quantity="few">jeszcze %1$d dni</item>
+        <item quantity="many">jeszcze %1$d dni</item>
+        <item quantity="other">jeszcze %1$d dnia</item>
+    </plurals>
+    <plurals name="trash_moved_format">
+        <item quantity="one">Przeniesiono do kosza %1$d element</item>
+        <item quantity="few">Przeniesiono do kosza %1$d elementy</item>
+        <item quantity="many">Przeniesiono do kosza %1$d elementów</item>
+        <item quantity="other">Przeniesiono do kosza %1$d elementu</item>
+    </plurals>
+    <plurals name="trash_selected_format">
+        <item quantity="one">Zaznaczono %1$d</item>
+        <item quantity="few">Zaznaczono %1$d</item>
+        <item quantity="many">Zaznaczono %1$d</item>
+        <item quantity="other">Zaznaczono %1$d</item>
+    </plurals>
+    <plurals name="trash_delete_message_format">
+        <item quantity="one">Usunąć na stałe %1$d zaznaczony element?</item>
+        <item quantity="few">Usunąć na stałe %1$d zaznaczone elementy?</item>
+        <item quantity="many">Usunąć na stałe %1$d zaznaczonych elementów?</item>
+        <item quantity="other">Usunąć na stałe %1$d zaznaczonego elementu?</item>
+    </plurals>
+    <plurals name="settings_trash_summary">
+        <item quantity="one">Po %1$d dniu</item>
+        <item quantity="few">Po %1$d dniach</item>
+        <item quantity="many">Po %1$d dniach</item>
+        <item quantity="other">Po %1$d dnia</item>
+    </plurals>
     <string name="settings_vault_title">Sejfy Cryptomatora</string>
     <string name="settings_vault_lock_title">Automatyczne blokowanie</string>
     <string name="settings_vault_lock_never">Nie blokuj automatycznie</string>

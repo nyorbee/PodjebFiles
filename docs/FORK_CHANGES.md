@@ -50,6 +50,8 @@ Checklist for merging a new Material Files release: everything here must still b
 | SFTP host keys are remembered and checked (1.4) | `SftpHostKeys.kt`, `sftp/client/Client.kt`, `EditSftpServerViewModel.kt` |
 | Progress window when an APK from a server is installed or a file from an archive is opened (1.4) | `FileListFragment.kt`, `OpenFileProgressLiveData.kt`, `OpenFileProgressDialog.kt`, `FileJobs.kt` |
 | Files on servers and in vaults can be edited in other apps, unfinished files are not sent (1.4.2) | `FileProvider.kt`, `SequentialWriteByteChannel.kt`, `WriteBackByteChannel.kt`, `AbortableOutputStream.kt`, `CryptomatorVaults.kt` |
+| Trash for files on the phone (1.5) | `trash/*`, `FileJobs.kt`, `FileJobService.kt`, `ConfirmDeleteFilesDialogFragment.kt`, `ConfirmDeleteDialogFragment.kt`, `ImageViewerFragment.kt`, `TrashDaysDialogFragment.kt`, `AppInitializers.kt` |
+| Used space of WebDAV servers in the side menu (1.5) | `ServerQuotas.kt`, `NavigationItems.kt`, `webdav/client/Client.kt`, `PathWebDavExtensions.kt` |
 | No backup by Android (1.4) | `AndroidManifest.xml` |
 | New look (1.4): colored tiles, number of items in local folders, date on the right, separators; side menu with sections that can be collapsed and used space | `TileColors.kt`, `DirectoryItemCounts.kt`, `FileListDividerDecoration.kt`, `FileListAdapter.kt`, `MimeTypeIcon.kt`, `NavigationHeaderItem.kt`, `NavigationListAdapter.kt`, `NavigationItems.kt`, `file_item_list.xml`, `navigation_item.xml`, `navigation_header_item.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |

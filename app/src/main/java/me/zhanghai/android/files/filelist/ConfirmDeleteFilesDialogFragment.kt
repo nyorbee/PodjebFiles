@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.parcelize.Parcelize
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.trash.setDeleteMessageAndButtons
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.args
 import me.zhanghai.android.files.util.getQuantityString
@@ -45,9 +46,9 @@ class ConfirmDeleteFilesDialogFragment : AppCompatDialogFragment() {
             getQuantityString(messageRes, files.size, files.size)
         }
         return MaterialAlertDialogBuilder(requireContext(), theme)
-            .setMessage(message)
-            .setPositiveButton(android.R.string.ok) { _, _ -> listener.deleteFiles(files) }
-            .setNegativeButton(android.R.string.cancel, null)
+            .setDeleteMessageAndButtons(
+                message, files.map { it.path }, { listener.moveFilesToTrash(files) }
+            ) { listener.deleteFiles(files) }
             .create()
     }
 
@@ -62,5 +63,6 @@ class ConfirmDeleteFilesDialogFragment : AppCompatDialogFragment() {
 
     interface Listener {
         fun deleteFiles(files: FileItemSet)
+        fun moveFilesToTrash(files: FileItemSet)
     }
 }

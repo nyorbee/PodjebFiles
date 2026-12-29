@@ -35,6 +35,7 @@ import me.zhanghai.android.files.storage.SmbServer
 import me.zhanghai.android.files.storage.Storage
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
 import me.zhanghai.android.files.storage.WebDavServer
+import me.zhanghai.android.files.trash.TrashActivity
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.isMounted
 import me.zhanghai.android.files.util.putArgs
@@ -107,7 +108,25 @@ private class PathStorageItem(
 
     override fun getTitle(context: Context): String = storage.getName(context)
 
+    private val quota: ServerQuota?
+        get() = (storage as? WebDavServer)?.let { ServerQuotas[it] }
+
     override fun getSubtitle(context: Context): String? {
+        quota?.let { quota ->
+            val total = quota.total
+            return if (total != null) {
+                context.getString(
+                    R.string.navigation_storage_subtitle_format,
+                    (total - quota.used).asFileSize().formatHumanReadable(context),
+                    total.asFileSize().formatHumanReadable(context)
+                )
+            } else {
+                context.getString(
+                    R.string.navigation_storage_used_format,
+                    quota.used.asFileSize().formatHumanReadable(context)
+                )
+            }
+        }
         val linuxPath = storage.linuxPath
         return if (linuxPath != null) {
             getStorageSubtitle(linuxPath, context)
@@ -122,7 +141,15 @@ private class PathStorageItem(
     }
 
     override val usagePercentage: Int?
-        get() = storage.linuxPath?.let { getStorageUsagePercentage(it) }
+        get() {
+            val quota = quota
+            return if (quota != null) {
+                quota.total?.takeIf { it > 0 }
+                    ?.let { (quota.used * 100.0 / it).roundToInt().coerceIn(0, 100) }
+            } else {
+                storage.linuxPath?.let { getStorageUsagePercentage(it) }
+            }
+        }
 
     override fun onLongClick(listener: Listener): Boolean {
         listener.launchIntent(storage.createEditIntent())
@@ -394,8 +421,12 @@ private class BookmarkDirectoryItem(
 }
 
 private val menuItems: List<NavigationItem>
-    @Size(3)
+    @Size(4)
     get() = listOf(
+        IntentMenuItem(
+            R.drawable.delete_icon_white_24dp, R.string.trash_title,
+            TrashActivity::class.createIntent()
+        ),
         IntentMenuItem(
             R.drawable.shared_directory_icon_white_24dp, R.string.navigation_ftp_server,
             FtpServerActivity::class.createIntent()

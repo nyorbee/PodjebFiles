@@ -22,6 +22,8 @@ import at.bitfire.dav4jvm.exception.UnauthorizedException
 import at.bitfire.dav4jvm.property.webdav.CreationDate
 import at.bitfire.dav4jvm.property.webdav.GetContentLength
 import at.bitfire.dav4jvm.property.webdav.GetLastModified
+import at.bitfire.dav4jvm.property.webdav.QuotaAvailableBytes
+import at.bitfire.dav4jvm.property.webdav.QuotaUsedBytes
 import at.bitfire.dav4jvm.property.webdav.ResourceType
 import java.io.IOException
 import java.io.InputStream
@@ -214,6 +216,25 @@ object Client {
         } catch (e: IOException) {
             throw e.toDavException()
         }
+    }
+
+    /**
+     * Podjebfiles: used and available bytes. Either can be null when the server doesn't tell, and
+     * available is also null when there is no limit.
+     */
+    @Throws(DavException::class)
+    fun findQuota(path: Path): Pair<Long?, Long?> {
+        val response = try {
+            findProperties(
+                DavResource(getClient(path.authority), path.url), QuotaUsedBytes.NAME,
+                QuotaAvailableBytes.NAME
+            )
+        } catch (e: IOException) {
+            throw e.toDavException()
+        }
+        // Nextcloud uses negative numbers for unknown and unlimited.
+        return response[QuotaUsedBytes::class.java]?.quotaUsedBytes?.takeIf { it >= 0 } to
+            response[QuotaAvailableBytes::class.java]?.quotaAvailableBytes?.takeIf { it >= 0 }
     }
 
     @Throws(DavException::class, IOException::class)

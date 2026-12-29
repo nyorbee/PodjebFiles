@@ -202,6 +202,12 @@ object Settings {
         )
 
     /** `0` for never. */
+    val TRASH_DAYS: SettingLiveData<Int> =
+        IntegerSettingLiveData(
+            R.string.pref_key_trash_days, R.integer.pref_default_value_trash_days
+        )
+
+    /** `0` for never. */
     val VAULT_LOCK_MINUTES: SettingLiveData<Int> =
         IntegerSettingLiveData(
             R.string.pref_key_vault_lock_minutes, R.integer.pref_default_value_vault_lock_minutes

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  ~ Copyright (c) 2026 nyorbee
+  ~
+  ~ Part of Podjebfiles, a fork of Material Files. Licensed under GPL-3.0, see LICENSE.
+  -->
+
+<menu
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_restore"
+        android:orderInCategory="100"
+        android:title="@string/trash_restore"
+        app:showAsAction="always|withText" />
+
+    <item
+        android:id="@+id/action_delete"
+        android:icon="@drawable/delete_icon_control_normal_24dp"
+        android:orderInCategory="101"
+        android:title="@string/trash_delete_permanently"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_select_all"
+        android:orderInCategory="102"
+        android:title="@string/select_all"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_empty"
+        android:orderInCategory="103"
+        android:title="@string/trash_empty"
+        app:showAsAction="never" />
+</menu>
