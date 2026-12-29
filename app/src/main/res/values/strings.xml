@@ -805,6 +805,12 @@
     <string name="storage_add_vault_checking">Checking the folder…</string>
     <string name="storage_add_vault_done">Vault added to the list</string>
     <string name="storage_edit_vault_title">Edit vault</string>
+    <string name="vault_fingerprint_check">Ask for a fingerprint</string>
+    <string name="vault_fingerprint_unlock">Use fingerprint</string>
+    <string name="vault_fingerprint_save_title">Save the password with a fingerprint</string>
+    <string name="vault_fingerprint_use_password">Enter password</string>
+    <string name="vault_fingerprint_error">The saved password couldn’t be read. Enter it.</string>
+    <string name="vault_fingerprint_error_changed">Fingerprints on this phone have changed. Enter the password and save it again.</string>
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_export_title">Export settings</string>
     <string name="settings_backup_export_summary">Servers with passwords, bookmarks and all options, in an encrypted file</string>

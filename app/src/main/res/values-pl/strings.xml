@@ -739,6 +739,12 @@
     <string name="storage_add_vault_checking">Sprawdzanie folderu…</string>
     <string name="storage_add_vault_done">Sejf dodany do listy</string>
     <string name="storage_edit_vault_title">Edytuj sejf</string>
+    <string name="vault_fingerprint_check">Pytaj o odcisk palca</string>
+    <string name="vault_fingerprint_unlock">Użyj odcisku palca</string>
+    <string name="vault_fingerprint_save_title">Zapisz hasło z odciskiem palca</string>
+    <string name="vault_fingerprint_use_password">Wpisz hasło</string>
+    <string name="vault_fingerprint_error">Nie udało się odczytać zapisanego hasła. Wpisz je.</string>
+    <string name="vault_fingerprint_error_changed">Odciski palców w telefonie się zmieniły. Wpisz hasło i zapisz je jeszcze raz.</string>
     <string name="settings_backup_title">Kopia zapasowa</string>
     <string name="settings_backup_export_title">Eksportuj ustawienia</string>
     <string name="settings_backup_export_summary">Serwery z hasłami, zakładki i wszystkie opcje w zaszyfrowanym pliku</string>

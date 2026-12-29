@@ -43,7 +43,7 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 
 ### Cryptomator vaults (read-only)
 - **Open vaults in the app** – on the phone, Nextcloud, SFTP or a network drive. Go to the folder of the vault, or use *Add storage → Cryptomator vault*. Files can be viewed, played and copied out, but not changed yet.
-- **Password** – entered each time, or remembered if you tick it. A remembered password is encrypted with a key that can't leave the phone.
+- **Password** – entered each time, or remembered if you tick it, optionally with a fingerprint. A remembered password is encrypted with a key that can't leave the phone.
 - Files are decrypted on the phone, and thumbnails from a vault are only kept in memory. The encryption itself is done by [CryptoLib](https://github.com/cryptomator/cryptolib) from the authors of Cryptomator.
 - This isn't an official app of Cryptomator.
 

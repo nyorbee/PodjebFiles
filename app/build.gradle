@@ -116,6 +116,8 @@ dependencies {
 
     implementation 'androidx.activity:activity-ktx:1.13.0'
     implementation 'androidx.appcompat:appcompat:1.8.0'
+    // Podjebfiles: unlocking vaults with a fingerprint.
+    implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.core:core-ktx:1.19.1'
     implementation 'androidx.drawerlayout:drawerlayout:1.2.0'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'

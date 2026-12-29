@@ -62,7 +62,7 @@ Checklist for merging a new Material Files release: everything here must still b
 - [ ] Add WebDAV server → scan the QR code of a Nextcloud app password, in portrait; deny the camera permission once
 - [ ] Copy a small and a large (over 100 MB) file to Nextcloud: size and date are right; cancel a large one: no file is left
 - [ ] Export settings, remove a server, import: wrong password is refused, then everything is back
-- [ ] Cryptomator: wrong password is refused, files open, a film can be seeked, locking works, remembered password survives a restart
+- [ ] Cryptomator: wrong password is refused, files open, a film can be seeked, locking works, remembered password survives a restart, with and without a fingerprint
 - [ ] SFTP still connects
 - [ ] About → licenses opens
 - [ ] Shizuku: Android/data opens

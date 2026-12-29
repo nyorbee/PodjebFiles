@@ -13,12 +13,17 @@ import android.os.Bundle
 import android.os.Parcel
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java8.nio.file.Path
+import javax.crypto.Cipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +37,7 @@ import me.zhanghai.android.files.filelist.getServerErrorMessage
 import me.zhanghai.android.files.filelist.name
 import me.zhanghai.android.files.provider.cryptomator.CryptomatorVaults
 import me.zhanghai.android.files.provider.cryptomator.VaultPasswords
+import me.zhanghai.android.files.provider.cryptomator.WrongPasswordException
 import me.zhanghai.android.files.util.ParcelableArgs
 import me.zhanghai.android.files.util.ParcelableParceler
 import me.zhanghai.android.files.util.RemoteCallback
@@ -54,9 +60,15 @@ class VaultPasswordDialogFragment : AppCompatDialogFragment() {
 
     private var isListenerNotified = false
 
+    private var isFingerprintRequested = false
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val context = requireContext()
+        isFingerprintRequested =
+            savedInstanceState?.getBoolean(STATE_IS_FINGERPRINT_REQUESTED) == true
         binding = VaultPasswordDialogBinding.inflate(context.layoutInflater)
+        binding.rememberCheck.setOnCheckedChangeListener { _, _ -> updateFingerprintCheck() }
+        binding.fingerprintButton.setOnClickListener { unlockWithFingerprint() }
         binding.passwordEdit.hideTextInputLayoutErrorOnTextChange(binding.passwordLayout)
         binding.passwordEdit.setOnEditorConfirmActionListener { onOk() }
         return MaterialAlertDialogBuilder(context, theme)
@@ -86,43 +98,182 @@ class VaultPasswordDialogFragment : AppCompatDialogFragment() {
                 getString(R.string.file_action_archive_password_error_empty)
             return
         }
-        val remember = binding.rememberCheck.isChecked
+        unlock(password, false)
+    }
+
+    private fun unlock(password: String, isSavedPassword: Boolean) {
         val vaultDirectory = args.vaultDirectory
         setUnlocking(true)
         lifecycleScope.launch {
-            val exception = withContext(Dispatchers.IO) {
-                try {
-                    CryptomatorVaults.unlock(vaultDirectory, password)
-                    null
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    e
-                }
+            val exception = runCatchingInBackground {
+                CryptomatorVaults.unlock(vaultDirectory, password)
             }
             if (exception != null) {
                 setUnlocking(false)
+                if (isSavedPassword && exception is WrongPasswordException) {
+                    // The password of the vault was changed.
+                    VaultPasswords.remove(vaultDirectory)
+                    updateFingerprintButton()
+                }
                 binding.passwordLayout.error =
                     exception.getServerErrorMessage(requireContext()) ?: exception.toString()
                 return@launch
             }
-            if (remember) {
-                withContext(Dispatchers.IO) {
-                    try {
-                        VaultPasswords.put(vaultDirectory, password)
-                        null
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                        e
-                    }
-                }?.let {
-                    application.showToast(R.string.vault_remember_password_error, Toast.LENGTH_LONG)
-                }
-            } else {
-                VaultPasswords.remove(vaultDirectory)
+            if (isSavedPassword) {
+                onUnlocked()
+                return@launch
             }
-            notifyListenerOnce(true)
-            finish()
+            if (!binding.rememberCheck.isChecked) {
+                VaultPasswords.remove(vaultDirectory)
+                onUnlocked()
+                return@launch
+            }
+            if (binding.fingerprintCheck.isVisible && binding.fingerprintCheck.isChecked) {
+                saveWithFingerprint(password)
+                return@launch
+            }
+            val saveException = runCatchingInBackground {
+                VaultPasswords.put(vaultDirectory, password)
+            }
+            if (saveException != null) {
+                showSaveError()
+            }
+            onUnlocked()
         }
+    }
+
+    private suspend fun runCatchingInBackground(block: () -> Unit): Exception? =
+        withContext(Dispatchers.IO) {
+            try {
+                block()
+                null
+            } catch (e: Exception) {
+                e.printStackTrace()
+                e
+            }
+        }
+
+    private fun saveWithFingerprint(password: String) {
+        val cipher = try {
+            VaultPasswords.createFingerprintEncryptCipher()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            showSaveError()
+            onUnlocked()
+            return
+        }
+        authenticate(
+            cipher, R.string.vault_fingerprint_save_title, getString(android.R.string.cancel),
+            {
+                try {
+                    VaultPasswords.putWithFingerprint(args.vaultDirectory, password, it)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    showSaveError()
+                }
+                onUnlocked()
+            }, {
+                showSaveError()
+                onUnlocked()
+            }
+        )
+    }
+
+    private fun unlockWithFingerprint() {
+        if (isUnlocking) {
+            return
+        }
+        val vaultDirectory = args.vaultDirectory
+        val cipher = VaultPasswords.createFingerprintDecryptCipher(vaultDirectory)
+        if (cipher == null) {
+            updateFingerprintButton()
+            application.showToast(R.string.vault_fingerprint_error_changed, Toast.LENGTH_LONG)
+            return
+        }
+        authenticate(
+            cipher, R.string.vault_password_title, getString(R.string.vault_fingerprint_use_password),
+            {
+                val password = try {
+                    VaultPasswords.getWithFingerprint(vaultDirectory, it)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    binding.passwordLayout.error = getString(R.string.vault_fingerprint_error)
+                    null
+                }
+                if (password != null) {
+                    unlock(password, true)
+                }
+            }, {}
+        )
+    }
+
+    private fun authenticate(
+        cipher: Cipher,
+        @StringRes titleRes: Int,
+        negativeButtonText: String,
+        onSuccess: (Cipher) -> Unit,
+        onError: () -> Unit
+    ) {
+        val callback = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                val resultCipher = result.cryptoObject?.cipher
+                if (resultCipher != null) onSuccess(resultCipher) else onError()
+            }
+
+            // This is also called when cancelled, but not when a finger isn't recognized.
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                onError()
+            }
+        }
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(titleRes))
+            .setSubtitle(args.vaultDirectory.name)
+            .setNegativeButtonText(negativeButtonText)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+        BiometricPrompt(this, ContextCompat.getMainExecutor(requireContext()), callback)
+            .authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
+    }
+
+    private val isFingerprintAvailable: Boolean
+        get() = BiometricManager.from(requireContext())
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun updateFingerprintButton() {
+        binding.fingerprintButton.isVisible = isFingerprintAvailable
+            && VaultPasswords.needsFingerprint(args.vaultDirectory)
+    }
+
+    private fun updateFingerprintCheck() {
+        binding.fingerprintCheck.isVisible = binding.rememberCheck.isChecked
+            && isFingerprintAvailable
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        updateFingerprintCheck()
+        updateFingerprintButton()
+        if (!isFingerprintRequested && binding.fingerprintButton.isVisible) {
+            isFingerprintRequested = true
+            unlockWithFingerprint()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+
+        outState.putBoolean(STATE_IS_FINGERPRINT_REQUESTED, isFingerprintRequested)
+    }
+
+    private fun showSaveError() {
+        application.showToast(R.string.vault_remember_password_error, Toast.LENGTH_LONG)
+    }
+
+    private fun onUnlocked() {
+        notifyListenerOnce(true)
+        finish()
     }
 
     private fun setUnlocking(unlocking: Boolean) {
@@ -130,6 +281,8 @@ class VaultPasswordDialogFragment : AppCompatDialogFragment() {
         binding.unlockingLayout.isVisible = unlocking
         binding.passwordEdit.isEnabled = !unlocking
         binding.rememberCheck.isEnabled = !unlocking
+        binding.fingerprintCheck.isEnabled = !unlocking
+        binding.fingerprintButton.isEnabled = !unlocking
         (dialog as? AlertDialog)?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = !unlocking
     }
 
@@ -153,6 +306,8 @@ class VaultPasswordDialogFragment : AppCompatDialogFragment() {
     }
 
     companion object {
+        private const val STATE_IS_FINGERPRINT_REQUESTED = "is_fingerprint_requested"
+
         fun getTitle(context: Context): String = context.getString(R.string.vault_password_title)
 
         fun getMessage(vaultDirectory: Path, context: Context): String =
