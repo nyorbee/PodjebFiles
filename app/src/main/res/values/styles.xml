@@ -67,4 +67,9 @@
         <item name="colorControlNormal">?android:textColorSecondary</item>
         <item name="searchViewStyle">@style/Widget.AppCompat.SearchView</item>
     </style>
+
+    <style name="ShapeAppearance.Podjebfiles.FileTile" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/file_tile_corner_radius</item>
+    </style>
 </resources>

@@ -43,4 +43,17 @@
     <color name="file_icon_red">#EA4335</color>
     <color name="file_icon_deep_red">#DB4437</color>
     <color name="file_icon_yellow">#F4B400</color>
+    <!-- Podjebfiles: tiles behind white icons. -->
+    <color name="file_tile_apk">#4C8C3F</color>
+    <color name="file_tile_archive">#8D6E4B</color>
+    <color name="file_tile_audio">#C2447C</color>
+    <color name="file_tile_code">#2F7F8F</color>
+    <color name="file_tile_certificate">#6B6F9C</color>
+    <color name="file_tile_image">#7B57B8</color>
+    <color name="file_tile_video">#C0562F</color>
+    <color name="file_tile_pdf">#C23B34</color>
+    <color name="file_tile_document">#3D6FC4</color>
+    <color name="file_tile_spreadsheet">#2E8557</color>
+    <color name="file_tile_presentation">#C27A1C</color>
+    <color name="file_tile_other">#657078</color>
 </resources>

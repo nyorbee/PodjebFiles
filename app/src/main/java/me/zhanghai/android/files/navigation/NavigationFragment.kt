@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import java8.nio.file.Path
 import me.zhanghai.android.files.databinding.NavigationFragmentBinding
 import me.zhanghai.android.files.util.startActivitySafe
+import me.zhanghai.android.files.util.valueCompat
 
 class NavigationFragment : Fragment(), NavigationItem.Listener {
     private lateinit var binding: NavigationFragmentBinding
@@ -50,7 +51,7 @@ class NavigationFragment : Fragment(), NavigationItem.Listener {
     }
 
     private fun onNavigationItemsChanged(navigationItems: List<NavigationItem?>) {
-        adapter.replace(navigationItems)
+        adapter.replace(navigationItems.withoutCollapsed())
     }
 
     private fun onCurrentPathChanged(path: Path) {
@@ -74,6 +75,10 @@ class NavigationFragment : Fragment(), NavigationItem.Listener {
 
     override fun closeNavigationDrawer() {
         listener.closeNavigationDrawer()
+    }
+
+    override fun onSectionCollapsedChanged() {
+        onNavigationItemsChanged(NavigationItemListLiveData.valueCompat)
     }
 
     interface Listener {

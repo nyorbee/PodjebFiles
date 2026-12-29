@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import androidx.annotation.Px
 import androidx.annotation.StyleRes
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.RecyclerView
@@ -28,9 +29,11 @@ import me.zhanghai.android.files.compat.obtainStyledAttributesCompat
 import me.zhanghai.android.files.compat.setTextAppearanceCompat
 import me.zhanghai.android.files.compat.use
 import me.zhanghai.android.files.databinding.NavigationDividerItemBinding
+import me.zhanghai.android.files.databinding.NavigationHeaderItemBinding
 import me.zhanghai.android.files.databinding.NavigationItemBinding
 import me.zhanghai.android.files.ui.AutoMirrorDrawable
 import me.zhanghai.android.files.ui.SimpleAdapter
+import me.zhanghai.android.files.ui.TileColors
 import me.zhanghai.android.files.util.getColorStateListByAttr
 import me.zhanghai.android.files.util.layoutInflater
 
@@ -83,22 +86,10 @@ class NavigationListAdapter(
             com.google.android.material.R.attr.navigationViewStyle, 0
         ).use { a2 ->
             ViewAttributes(
-                a.getDimensionPixelSize(
-                    com.google.android.material.R.styleable.NavigationView_itemHorizontalPadding, 0
-                ),
-                a.getDimensionPixelSize(
-                    com.google.android.material.R.styleable.NavigationView_itemVerticalPadding, 0
-                ),
                 itemBackground,
                 itemForeground,
-                a.getDimensionPixelSize(
-                    com.google.android.material.R.styleable.NavigationView_itemIconSize, 0
-                ),
                 a.getColorStateList(
                     com.google.android.material.R.styleable.NavigationView_itemIconTint
-                ),
-                a.getDimensionPixelSize(
-                    com.google.android.material.R.styleable.NavigationView_itemIconPadding, 0
                 ),
                 a.getResourceId(
                     com.google.android.material.R.styleable.NavigationView_itemTextAppearance,
@@ -155,7 +146,11 @@ class NavigationListAdapter(
         getItem(position)?.id ?: list.subList(0, position).count { it == null }.toLong()
 
     override fun getItemViewType(position: Int): Int {
-        val viewType = if (getItem(position) != null) ViewType.ITEM else ViewType.DIVIDER
+        val viewType = when (getItem(position)) {
+            null -> ViewType.DIVIDER
+            is NavigationHeaderItem -> ViewType.HEADER
+            else -> ViewType.ITEM
+        }
         return viewType.ordinal
     }
 
@@ -165,23 +160,32 @@ class NavigationListAdapter(
                 ItemHolder(
                     NavigationItemBinding.inflate(parent.context.layoutInflater, parent, false)
                 ).apply {
-                    binding.itemLayout.updatePaddingRelative(
-                        viewAttributes.itemHorizontalPadding,
-                        viewAttributes.itemVerticalPadding,
-                        viewAttributes.itemHorizontalPadding,
-                        viewAttributes.itemVerticalPadding
-                    )
                     binding.itemLayout.background =
                         viewAttributes.itemBackground?.constantState?.newDrawable()
                     binding.itemLayout.foregroundCompat =
                         viewAttributes.itemForeground?.constantState?.newDrawable()
+                    // Podjebfiles: tighter than the default, with room for a tile.
+                    val resources = parent.resources
+                    val verticalPadding =
+                        resources.getDimensionPixelSize(R.dimen.navigation_item_vertical_padding)
+                    binding.itemLayout.updatePaddingRelative(
+                        resources.getDimensionPixelSize(R.dimen.navigation_item_padding_start),
+                        verticalPadding,
+                        resources.getDimensionPixelSize(R.dimen.navigation_item_padding_end),
+                        verticalPadding
+                    )
                     binding.iconImage.updateLayoutParams {
-                        width = viewAttributes.itemIconSize
-                        height = viewAttributes.itemIconSize
+                        width = resources.getDimensionPixelSize(R.dimen.navigation_tile_size)
+                        height = width
                     }
-                    binding.iconImage.imageTintList = viewAttributes.itemIconTint
+                    val iconPadding =
+                        resources.getDimensionPixelSize(R.dimen.navigation_tile_icon_padding)
+                    binding.iconImage.setPadding(
+                        iconPadding, iconPadding, iconPadding, iconPadding
+                    )
                     binding.textLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        marginStart = viewAttributes.itemIconPadding
+                        marginStart =
+                            resources.getDimensionPixelSize(R.dimen.navigation_item_text_margin)
                     }
                     if (viewAttributes.itemTextAppearance != ResourcesCompat.ID_NULL) {
                         binding.titleText.setTextAppearanceCompat(viewAttributes.itemTextAppearance)
@@ -197,6 +201,12 @@ class NavigationListAdapter(
                     )
                     binding.subtitleText.setTextColor(viewAttributes.itemSubtitleTextColor)
                 }
+            ViewType.HEADER ->
+                HeaderHolder(
+                    NavigationHeaderItemBinding.inflate(
+                        parent.context.layoutInflater, parent, false
+                    )
+                )
             ViewType.DIVIDER ->
                 DividerHolder(
                     NavigationDividerItemBinding.inflate(
@@ -235,6 +245,35 @@ class NavigationListAdapter(
                 binding.iconImage.setImageDrawable(item.getIcon(binding.iconImage.context))
                 binding.titleText.text = item.getTitle(binding.titleText.context)
                 binding.subtitleText.text = item.getSubtitle(binding.subtitleText.context)
+                binding.iconImage.apply {
+                    if (item.hasTile) {
+                        setBackgroundResource(R.drawable.navigation_tile)
+                        backgroundTintList =
+                            ColorStateList.valueOf(TileColors.getTileColor(context))
+                        imageTintList = ColorStateList.valueOf(TileColors.getIconColor(context))
+                    } else {
+                        background = null
+                        imageTintList = viewAttributes.itemIconTint
+                    }
+                }
+                val usagePercentage = item.usagePercentage
+                binding.usageLayout.isVisible = usagePercentage != null
+                if (usagePercentage != null) {
+                    binding.usageProgress.progress = usagePercentage
+                    binding.usageText.text = binding.usageText.context.getString(
+                        R.string.navigation_usage_format, usagePercentage
+                    )
+                }
+            }
+            ViewType.HEADER -> {
+                if (payloads.isNotEmpty()) {
+                    return
+                }
+                val item = getItem(position) as NavigationHeaderItem
+                val binding = (holder as HeaderHolder).binding
+                binding.titleText.text = item.getTitle(binding.titleText.context)
+                binding.arrowImage.rotation = if (item.isCollapsed) 180f else 0f
+                binding.root.setOnClickListener { item.onClick(listener) }
             }
             ViewType.DIVIDER -> {}
         }
@@ -245,13 +284,9 @@ class NavigationListAdapter(
     }
 
     private class ViewAttributes(
-        @Px val itemHorizontalPadding: Int,
-        @Px val itemVerticalPadding: Int,
         val itemBackground: Drawable?,
         val itemForeground: Drawable?,
-        @Px val itemIconSize: Int,
         val itemIconTint: ColorStateList?,
-        @Px val itemIconPadding: Int,
         @StyleRes val itemTextAppearance: Int,
         val itemTextColor: ColorStateList?,
         @StyleRes val itemSubtitleTextAppearance: Int,
@@ -264,12 +299,17 @@ class NavigationListAdapter(
 
     private enum class ViewType {
         ITEM,
+        HEADER,
         DIVIDER
     }
 
     private class ItemHolder(val binding: NavigationItemBinding) : RecyclerView.ViewHolder(
         binding.root
     )
+
+    private class HeaderHolder(
+        val binding: NavigationHeaderItemBinding
+    ) : RecyclerView.ViewHolder(binding.root)
 
     private class DividerHolder(
         val binding: NavigationDividerItemBinding

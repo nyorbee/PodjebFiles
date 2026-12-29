@@ -24,6 +24,14 @@ abstract class NavigationItem {
 
     open fun getSubtitle(context: Context): String? = null
 
+    // Podjebfiles: percentage of used space, or null when it is not known.
+    open val usagePercentage: Int?
+        get() = null
+
+    // Podjebfiles: whether the icon is on a colored tile.
+    open val hasTile: Boolean
+        get() = true
+
     open fun isChecked(listener: Listener): Boolean = false
 
     abstract fun onClick(listener: Listener)
@@ -36,5 +44,6 @@ abstract class NavigationItem {
         fun navigateToRoot(path: Path)
         fun launchIntent(intent: Intent)
         fun closeNavigationDrawer()
+        fun onSectionCollapsedChanged()
     }
 }

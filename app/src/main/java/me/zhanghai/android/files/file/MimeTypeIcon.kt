@@ -5,6 +5,7 @@
 
 package me.zhanghai.android.files.file
 
+import androidx.annotation.ColorRes
 import me.zhanghai.android.files.R
 
 enum class MimeTypeIcon(val resourceId: Int) {
@@ -233,3 +234,23 @@ private val suffixToIconMap = mapOf(
 
 val MimeType.iconRes: Int
     get() = icon.resourceId
+
+// Podjebfiles: color of the tile behind the icon.
+val MimeType.tileColorRes: Int
+    @ColorRes
+    get() =
+        when (icon) {
+            MimeTypeIcon.APK -> R.color.file_tile_apk
+            MimeTypeIcon.ARCHIVE -> R.color.file_tile_archive
+            MimeTypeIcon.AUDIO -> R.color.file_tile_audio
+            MimeTypeIcon.CODE, MimeTypeIcon.FONT -> R.color.file_tile_code
+            MimeTypeIcon.CERTIFICATE -> R.color.file_tile_certificate
+            MimeTypeIcon.IMAGE -> R.color.file_tile_image
+            MimeTypeIcon.VIDEO -> R.color.file_tile_video
+            MimeTypeIcon.PDF -> R.color.file_tile_pdf
+            MimeTypeIcon.DOCUMENT, MimeTypeIcon.WORD, MimeTypeIcon.EBOOK ->
+                R.color.file_tile_document
+            MimeTypeIcon.SPREADSHEET, MimeTypeIcon.EXCEL -> R.color.file_tile_spreadsheet
+            MimeTypeIcon.PRESENTATION, MimeTypeIcon.POWERPOINT -> R.color.file_tile_presentation
+            else -> R.color.file_tile_other
+        }

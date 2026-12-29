@@ -5,6 +5,8 @@
 
 package me.zhanghai.android.files.filelist
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +24,7 @@ import me.zhanghai.android.fastscroll.PopupTextProvider
 import me.zhanghai.android.files.R
 import me.zhanghai.android.files.coil.AppIconPackageName
 import me.zhanghai.android.files.compat.foregroundCompat
+import me.zhanghai.android.files.compat.getColorCompat
 import me.zhanghai.android.files.compat.getDrawableCompat
 import me.zhanghai.android.files.compat.isSingleLineCompat
 import me.zhanghai.android.files.databinding.FileItemGridBinding
@@ -31,12 +34,14 @@ import me.zhanghai.android.files.file.fileSize
 import me.zhanghai.android.files.file.formatShort
 import me.zhanghai.android.files.file.iconRes
 import me.zhanghai.android.files.file.isApk
+import me.zhanghai.android.files.file.tileColorRes
 import me.zhanghai.android.files.provider.archive.isArchivePath
 import me.zhanghai.android.files.provider.common.isEncrypted
 import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.ui.AnimatedListAdapter
 import me.zhanghai.android.files.ui.CheckableForegroundLinearLayout
 import me.zhanghai.android.files.ui.CheckableItemBackground
+import me.zhanghai.android.files.ui.TileColors
 import me.zhanghai.android.files.util.isMaterial3Theme
 import me.zhanghai.android.files.util.layoutInflater
 import me.zhanghai.android.files.util.valueCompat
@@ -280,6 +285,22 @@ class FileListAdapter(
             isVisible = true
             setImageResource(iconRes)
         }
+        // Podjebfiles: the list shows white icons on colored tiles.
+        holder.iconTileView?.apply {
+            isVisible = true
+            val tileColor: Int
+            val iconColor: Int
+            if (isDirectory) {
+                tileColor = TileColors.getTileColor(context)
+                iconColor = TileColors.getIconColor(context)
+            } else {
+                tileColor = context.getColorCompat(file.mimeType.tileColorRes)
+                iconColor = Color.WHITE
+            }
+            backgroundTintList = ColorStateList.valueOf(tileColor)
+            alpha = if (holder.itemLayout.isEnabled) 1f else 0.38f
+            holder.iconImage.imageTintList = ColorStateList.valueOf(iconColor)
+        }
         holder.directoryThumbnailImage?.isVisible = isDirectory
         holder.thumbnailOutlineView?.isVisible = !isDirectory
         val supportsThumbnail = file.supportsThumbnail
@@ -304,6 +325,7 @@ class FileListAdapter(
                     listener { _, _ ->
                         val iconImage = holder.thumbnailIconImage ?: holder.iconImage
                         iconImage.isVisible = false
+                        holder.iconTileView?.isVisible = false
                     }
                 }
             }
@@ -339,15 +361,32 @@ class FileListAdapter(
             }
         }
         holder.nameText.text = file.name
-        holder.descriptionText?.text = if (isDirectory) {
-            null
-        } else {
-            val context = holder.descriptionText!!.context
-            val lastModificationTime = attributes.lastModifiedTime().toInstant()
-                .formatShort(context)
-            val size = attributes.fileSize.formatHumanReadable(context)
-            val descriptionSeparator = context.getString(R.string.file_item_description_separator)
-            listOf(lastModificationTime, size).joinToString(descriptionSeparator)
+        holder.boundPath = path
+        holder.descriptionText?.let { descriptionText ->
+            val context = descriptionText.context
+            val lastModifiedTime = attributes.lastModifiedTime()
+            // Some servers do not tell the time of directories.
+            holder.dateText?.text = if (lastModifiedTime.toMillis() > 0) {
+                lastModifiedTime.toInstant().formatShort(context)
+            } else {
+                null
+            }
+            if (isDirectory) {
+                DirectoryItemCounts.load(
+                    path, lastModifiedTime.toMillis(),
+                    Settings.FILE_LIST_SHOW_HIDDEN_FILES.valueCompat, { holder.boundPath == path }
+                ) { count ->
+                    descriptionText.text = when (count) {
+                        DirectoryItemCounts.UNKNOWN -> null
+                        0 -> context.getString(R.string.file_item_directory_empty)
+                        else -> context.resources.getQuantityString(
+                            R.plurals.file_item_directory_count_format, count, count
+                        )
+                    }
+                }
+            } else {
+                descriptionText.text = attributes.fileSize.formatHumanReadable(context)
+            }
         }
         val isArchivePath = path.isArchivePath
         menu.findItem(R.id.action_copy)
@@ -442,6 +481,7 @@ class FileListAdapter(
         root: View,
         val itemLayout: CheckableForegroundLinearLayout,
         val iconLayout: View,
+        val iconTileView: View?,
         val iconImage: ImageView,
         val directoryThumbnailImage: ImageView?,
         val thumbnailOutlineView: View?,
@@ -451,12 +491,14 @@ class FileListAdapter(
         val badgeImage: ImageView,
         val nameText: TextView,
         val descriptionText: TextView?,
+        val dateText: TextView?,
         val menuButton: ImageButton
     ) : RecyclerView.ViewHolder(root) {
         constructor(binding: FileItemListBinding) : this(
             binding.root,
             binding.itemLayout,
             binding.iconLayout,
+            binding.iconTileView,
             binding.iconImage,
             null,
             null,
@@ -466,6 +508,7 @@ class FileListAdapter(
             binding.badgeImage,
             binding.nameText,
             binding.descriptionText,
+            binding.dateText,
             binding.menuButton
         )
 
@@ -473,6 +516,7 @@ class FileListAdapter(
             binding.root,
             binding.itemLayout,
             binding.iconLayout,
+            null,
             binding.iconImage,
             binding.directoryThumbnailImage,
             binding.thumbnailOutlineView,
@@ -482,10 +526,14 @@ class FileListAdapter(
             binding.badgeImage,
             binding.nameText,
             null,
+            null,
             binding.menuButton
         )
 
         lateinit var popupMenu: PopupMenu
+
+        @Volatile
+        var boundPath: Path? = null
     }
 
     interface Listener {

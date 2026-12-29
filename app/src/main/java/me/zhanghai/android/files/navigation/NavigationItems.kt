@@ -27,18 +27,25 @@ import me.zhanghai.android.files.settings.Settings
 import me.zhanghai.android.files.settings.SettingsActivity
 import me.zhanghai.android.files.settings.StandardDirectoryListActivity
 import me.zhanghai.android.files.storage.AddStorageDialogActivity
+import me.zhanghai.android.files.storage.CryptomatorVault
 import me.zhanghai.android.files.storage.FileSystemRoot
+import me.zhanghai.android.files.storage.FtpServer
+import me.zhanghai.android.files.storage.SftpServer
+import me.zhanghai.android.files.storage.SmbServer
 import me.zhanghai.android.files.storage.Storage
 import me.zhanghai.android.files.storage.StorageVolumeListLiveData
+import me.zhanghai.android.files.storage.WebDavServer
 import me.zhanghai.android.files.util.createIntent
 import me.zhanghai.android.files.util.isMounted
 import me.zhanghai.android.files.util.putArgs
 import me.zhanghai.android.files.util.supportsExternalStorageManager
 import me.zhanghai.android.files.util.valueCompat
+import kotlin.math.roundToInt
 
 val navigationItems: List<NavigationItem?>
     get() =
         mutableListOf<NavigationItem?>().apply {
+            add(NavigationHeaderItem("storages", R.string.navigation_section_storages))
             addAll(storageItems)
             if (Environment::class.supportsExternalStorageManager()) {
                 // Starting with R, we can get read/write access to non-primary storage volumes with
@@ -50,12 +57,14 @@ val navigationItems: List<NavigationItem?>
             add(AddStorageItem())
             val standardDirectoryItems = standardDirectoryItems
             if (standardDirectoryItems.isNotEmpty()) {
-                add(null)
+                add(
+                    NavigationHeaderItem("directories", R.string.navigation_section_directories)
+                )
                 addAll(standardDirectoryItems)
             }
             val bookmarkDirectoryItems = bookmarkDirectoryItems
             if (bookmarkDirectoryItems.isNotEmpty()) {
-                add(null)
+                add(NavigationHeaderItem("bookmarks", R.string.navigation_section_bookmarks))
                 addAll(bookmarkDirectoryItems)
             }
             add(null)
@@ -98,8 +107,22 @@ private class PathStorageItem(
 
     override fun getTitle(context: Context): String = storage.getName(context)
 
-    override fun getSubtitle(context: Context): String? =
-        storage.linuxPath?.let { getStorageSubtitle(it, context) }
+    override fun getSubtitle(context: Context): String? {
+        val linuxPath = storage.linuxPath
+        return if (linuxPath != null) {
+            getStorageSubtitle(linuxPath, context)
+        } else {
+            // Podjebfiles: the address of a server or the directory of a vault.
+            when (storage) {
+                is FtpServer, is SftpServer, is SmbServer, is WebDavServer, is CryptomatorVault ->
+                    storage.description.takeIf { it != getTitle(context) }
+                else -> null
+            }
+        }
+    }
+
+    override val usagePercentage: Int?
+        get() = storage.linuxPath?.let { getStorageUsagePercentage(it) }
 
     override fun onLongClick(listener: Listener): Boolean {
         listener.launchIntent(storage.createEditIntent())
@@ -157,10 +180,13 @@ private class StorageVolumeItem(
     override fun getSubtitle(context: Context): String? =
         getStorageSubtitle(storageVolume.pathCompat, context)
 
+    override val usagePercentage: Int?
+        get() = getStorageUsagePercentage(storageVolume.pathCompat)
+
     override fun getName(context: Context): String = getTitle(context)
 }
 
-private fun getStorageSubtitle(linuxPath: String, context: Context): String? {
+private fun getStorageSpace(linuxPath: String): Pair<Long, Long>? {
     var totalSpace = JavaFile.getTotalSpace(linuxPath)
     val freeSpace: Long
     when {
@@ -176,9 +202,16 @@ private fun getStorageSubtitle(linuxPath: String, context: Context): String? {
         }
         else -> freeSpace = 0
     }
-    if (totalSpace == 0L) {
-        return null
-    }
+    return if (totalSpace != 0L) totalSpace to freeSpace else null
+}
+
+private fun getStorageUsagePercentage(linuxPath: String): Int? {
+    val (totalSpace, freeSpace) = getStorageSpace(linuxPath) ?: return null
+    return ((totalSpace - freeSpace) * 100.0 / totalSpace).roundToInt().coerceIn(0, 100)
+}
+
+private fun getStorageSubtitle(linuxPath: String, context: Context): String? {
+    val (totalSpace, freeSpace) = getStorageSpace(linuxPath) ?: return null
     val freeSpaceString = freeSpace.asFileSize().formatHumanReadable(context)
     val totalSpaceString = totalSpace.asFileSize().formatHumanReadable(context)
     return context.getString(
@@ -191,6 +224,9 @@ private class AddStorageItem : NavigationItem() {
 
     @DrawableRes
     override val iconRes: Int = R.drawable.add_icon_white_24dp
+
+    override val hasTile: Boolean
+        get() = false
 
     override fun getTitle(context: Context): String =
         context.getString(R.string.navigation_add_storage)
@@ -374,6 +410,9 @@ private abstract class MenuItem(
     @DrawableRes override val iconRes: Int,
     @StringRes val titleRes: Int
 ) : NavigationItem() {
+    override val hasTile: Boolean
+        get() = false
+
     override fun getTitle(context: Context): String = context.getString(titleRes)
 }
 

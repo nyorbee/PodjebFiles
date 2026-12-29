@@ -325,6 +325,11 @@
     <string name="file_list_action_create_file">File</string>
     <string name="file_list_action_create_directory">Folder</string>
 
+    <string name="file_item_directory_empty">Empty</string>
+    <plurals name="file_item_directory_count_format">
+        <item quantity="one">%1$,d item</item>
+        <item quantity="other">%1$,d items</item>
+    </plurals>
     <string name="file_item_description_separator">\u0020\u0020\u0020\u0020</string>
     <string name="file_item_action_open_with">Open with</string>
     <string name="file_item_action_extract">Extract</string>
@@ -687,6 +692,10 @@
     <string name="storage_edit_webdav_server_add">Add</string>
 
     <string name="navigation_storage_subtitle_format">%1$s free of %2$s</string>
+    <string name="navigation_usage_format" translatable="false">%1$d%%</string>
+    <string name="navigation_section_storages">Locations</string>
+    <string name="navigation_section_directories">Folders</string>
+    <string name="navigation_section_bookmarks">Bookmarks</string>
     <string name="navigation_add_storage">Add storage…</string>
     <string name="navigation_standard_directory_alarms">Alarms</string>
     <string name="navigation_standard_directory_dcim">DCIM</string>

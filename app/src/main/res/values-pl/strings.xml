@@ -372,6 +372,13 @@
     <string name="file_list_action_create_file">Plik</string>
     <string name="file_list_action_create_directory">Katalog</string>
 
+    <string name="file_item_directory_empty">Pusty</string>
+    <plurals name="file_item_directory_count_format">
+        <item quantity="one">%1$,d element</item>
+        <item quantity="few">%1$,d elementy</item>
+        <item quantity="many">%1$,d elementów</item>
+        <item quantity="other">%1$,d elementu</item>
+    </plurals>
     <string name="file_item_description_separator">\u0020\u0020\u0020\u0020</string>
     <string name="file_item_action_open_with">Otwórz za pomocą</string>
     <string name="file_item_action_extract">Wypakuj</string>
@@ -629,6 +636,9 @@
     <string name="storage_edit_webdav_server_add">Dodaj</string>
 
     <string name="navigation_storage_subtitle_format">%1$s wolne z %2$s</string>
+    <string name="navigation_section_storages">Lokalizacje</string>
+    <string name="navigation_section_directories">Foldery</string>
+    <string name="navigation_section_bookmarks">Zakładki</string>
     <string name="navigation_add_storage">Dodaj nośnik…</string>
     <string name="navigation_standard_directory_alarms">Alarmy</string>
     <string name="navigation_standard_directory_dcim">DCIM</string>

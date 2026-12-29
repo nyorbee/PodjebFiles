@@ -49,6 +49,7 @@ Checklist for merging a new Material Files release: everything here must still b
 | Cryptomator vaults (1.4) | `provider/cryptomator/*`, `VaultPasswordDialog*.kt`, `OpenVaultDialogFragment.kt`, `CryptomatorVault.kt`, `AddCryptomatorVault*.kt`, `EditCryptomatorVault*.kt`, `VaultLockDialogFragment.kt`, `FileListFragment.kt`, `PathExtensions.kt`, `TrailData.kt`, `PathAttributesFetcher.kt`, `proguard-rules.pro` |
 | SFTP host keys are remembered and checked (1.4) | `SftpHostKeys.kt`, `sftp/client/Client.kt`, `EditSftpServerViewModel.kt` |
 | No backup by Android (1.4) | `AndroidManifest.xml` |
+| New look (1.4): colored tiles, number of items in local folders, date on the right, separators; side menu with sections that can be collapsed and used space | `TileColors.kt`, `DirectoryItemCounts.kt`, `FileListDividerDecoration.kt`, `FileListAdapter.kt`, `MimeTypeIcon.kt`, `NavigationHeaderItem.kt`, `NavigationListAdapter.kt`, `NavigationItems.kt`, `file_item_list.xml`, `navigation_item.xml`, `navigation_header_item.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
 
 ## Test checklist
