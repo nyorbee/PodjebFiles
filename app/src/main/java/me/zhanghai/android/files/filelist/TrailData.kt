@@ -9,6 +9,8 @@ import android.os.Parcelable
 import java8.nio.file.Path
 import me.zhanghai.android.files.provider.archive.archiveFile
 import me.zhanghai.android.files.provider.archive.isArchivePath
+import me.zhanghai.android.files.provider.cryptomator.cryptomatorVaultDirectory
+import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 
 class TrailData private constructor(
     val trail: List<Path>,
@@ -66,16 +68,20 @@ class TrailData private constructor(
         private fun createTrail(path: Path): MutableList<Path> {
             var path = path
             val trail = mutableListOf<Path>()
-            val archiveFile = if (path.isArchivePath) path.archiveFile else null
+            val containerFile = when {
+                path.isArchivePath -> path.archiveFile
+                path.isCryptomatorPath -> path.cryptomatorVaultDirectory
+                else -> null
+            }
             while (true) {
                 trail.add(path)
                 path = path.parent ?: break
             }
             trail.reverse()
-            if (archiveFile != null) {
-                val archiveFileParent = archiveFile.parent
-                if (archiveFileParent != null) {
-                    trail.addAll(0, createTrail(archiveFileParent))
+            if (containerFile != null) {
+                val containerFileParent = containerFile.parent
+                if (containerFileParent != null) {
+                    trail.addAll(0, createTrail(containerFileParent))
                 }
             }
             return trail

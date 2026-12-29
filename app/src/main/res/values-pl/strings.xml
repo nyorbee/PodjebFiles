@@ -711,6 +711,34 @@
         <item>Do 3 linijek</item>
         <item>Cała nazwa</item>
     </string-array>
+    <string name="vault_password_title">Odblokuj sejf</string>
+    <string name="vault_password_message_format">Podaj hasło do sejfu Cryptomatora „%1$s”.</string>
+    <string name="vault_password">Hasło</string>
+    <string name="vault_remember_password">Zapamiętaj hasło na tym telefonie</string>
+    <string name="vault_remember_password_error">Nie udało się zapisać hasła. Sejf jest odblokowany, ale następnym razem trzeba będzie wpisać je ponownie.</string>
+    <string name="vault_unlock">Odblokuj</string>
+    <string name="vault_unlocking">Odczytywanie sejfu i sprawdzanie hasła…</string>
+    <string name="vault_lock">Zablokuj sejf</string>
+    <string name="vault_locked">Sejf zablokowany</string>
+    <string name="vault_forget_password">Zapomnij zapisane hasło</string>
+    <string name="vault_password_forgotten">Zapisane hasło usunięte</string>
+    <string name="vault_open_title">Sejf Cryptomatora</string>
+    <string name="vault_open_message">W tym folderze jest zaszyfrowany sejf. Pliki można na razie przeglądać i kopiować, ale nie zmieniać.</string>
+    <string name="vault_open">Otwórz</string>
+    <string name="vault_open_and_add">Otwórz i dodaj do listy</string>
+    <string name="vault_error_locked">Sejf jest zablokowany. Odśwież, żeby wpisać hasło.</string>
+    <string name="vault_error_password">Złe hasło</string>
+    <string name="vault_error_not_vault">W tym folderze nie ma sejfu Cryptomatora. Wybierz folder, w którym jest plik vault.cryptomator.</string>
+    <string name="vault_error_old_format">Ten sejf ma stary format. Otwórz go raz w Cryptomatorze na komputerze, żeby go zaktualizować.</string>
+    <string name="vault_error_hub">Sejfy zarządzane przez Cryptomator Hub nie są obsługiwane</string>
+    <string name="vault_error_damaged">Sejf jest uszkodzony albo ktoś zmienił jego konfigurację</string>
+    <string name="vault_error_unknown">Ten rodzaj sejfu nie jest obsługiwany</string>
+    <string name="error_server_host_key">Serwer ma inny klucz niż poprzednio. Ktoś może się pod niego podszywać, więc aplikacja się nie połączyła. Jeśli to ty zmieniłeś lub przeinstalowałeś serwer, wejdź w jego edycję na liście i połącz ponownie.</string>
+    <string name="storage_add_storage_vault">Sejf Cryptomator</string>
+    <string name="storage_add_vault_hint">Wejdź do folderu, w którym jest vault.cryptomator, i go wybierz</string>
+    <string name="storage_add_vault_checking">Sprawdzanie folderu…</string>
+    <string name="storage_add_vault_done">Sejf dodany do listy</string>
+    <string name="storage_edit_vault_title">Edytuj sejf</string>
     <string name="settings_backup_title">Kopia zapasowa</string>
     <string name="settings_backup_export_title">Eksportuj ustawienia</string>
     <string name="settings_backup_export_summary">Serwery z hasłami, zakładki i wszystkie opcje w zaszyfrowanym pliku</string>

@@ -9,6 +9,11 @@ package me.zhanghai.android.files.filelist
 import android.content.Context
 import at.bitfire.dav4jvm.exception.HttpException
 import me.zhanghai.android.files.R
+import me.zhanghai.android.files.provider.cryptomator.UnsupportedVaultException
+import me.zhanghai.android.files.provider.cryptomator.VaultPasswordRequiredException
+import me.zhanghai.android.files.provider.cryptomator.WrongPasswordException
+import net.schmizz.sshj.common.DisconnectReason
+import net.schmizz.sshj.transport.TransportException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -18,6 +23,29 @@ private const val MAX_CAUSE_COUNT = 10
 /** A short message for common server errors, or `null` when we have nothing better to say. */
 fun Throwable.getServerErrorMessage(context: Context): String? {
     val causes = generateSequence(this) { it.cause }.take(MAX_CAUSE_COUNT).toList()
+    if (causes.any { it is VaultPasswordRequiredException }) {
+        return context.getString(R.string.vault_error_locked)
+    }
+    if (causes.any { it is WrongPasswordException }) {
+        return context.getString(R.string.vault_error_password)
+    }
+    causes.firstNotNullOfOrNull { it as? UnsupportedVaultException }?.let {
+        return context.getString(
+            when (it.reason) {
+                UnsupportedVaultException.Reason.NOT_VAULT -> R.string.vault_error_not_vault
+                UnsupportedVaultException.Reason.OLD_FORMAT -> R.string.vault_error_old_format
+                UnsupportedVaultException.Reason.HUB -> R.string.vault_error_hub
+                UnsupportedVaultException.Reason.DAMAGED -> R.string.vault_error_damaged
+                UnsupportedVaultException.Reason.UNKNOWN -> R.string.vault_error_unknown
+            }
+        )
+    }
+    if (causes.any {
+            it is TransportException
+                && it.disconnectReason == DisconnectReason.HOST_KEY_NOT_VERIFIABLE
+        }) {
+        return context.getString(R.string.error_server_host_key)
+    }
     if (causes.any { it is SocketTimeoutException }) {
         return context.getString(R.string.error_server_timeout)
     }

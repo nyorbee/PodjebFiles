@@ -43,6 +43,7 @@ import me.zhanghai.android.files.filelist.shouldReadRemoteFileForThumbnail
 import me.zhanghai.android.files.provider.common.AndroidFileTypeDetector
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.content.resolver.ResolverException
+import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 import me.zhanghai.android.files.provider.document.documentSupportsThumbnail
 import me.zhanghai.android.files.provider.document.isDocumentPath
 import me.zhanghai.android.files.provider.document.resolver.DocumentResolver
@@ -53,6 +54,7 @@ import me.zhanghai.android.files.util.isGetPackageArchiveInfoCompatible
 import me.zhanghai.android.files.util.isMediaMetadataRetrieverCompatible
 import me.zhanghai.android.files.util.runWithCancellationSignal
 import me.zhanghai.android.files.util.setDataSource
+import okio.Buffer
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import okio.buffer
@@ -90,6 +92,9 @@ class PathAttributesFetcher(
         // cheap way there. The image viewer asks for the original size, which isn't in pixels.
         val isThumbnail = width is Dimension.Pixels && height is Dimension.Pixels
             && ((width.px <= 512 && height.px <= 384) || path.isRemotePath)
+        if (isThumbnail && path.isCryptomatorPath) {
+            return fetchVaultThumbnail(path, attributes)
+        }
         if (isThumbnail) {
             width as Dimension.Pixels
             height as Dimension.Pixels
@@ -119,6 +124,60 @@ class PathAttributesFetcher(
             }
         }
         return fetchContent(false)
+    }
+
+    // Podjebfiles: nothing from a vault may be written to the storage without encryption, so these
+    // thumbnails are only kept in memory.
+    private suspend fun fetchVaultThumbnail(
+        path: Path,
+        attributes: BasicFileAttributes
+    ): FetchResult? {
+        val mimeType = AndroidFileTypeDetector.getMimeType(path, attributes).asMimeType()
+        if (path.isRemotePath && !path.shouldReadRemoteFileForThumbnail(mimeType)) {
+            error("Cannot read $path for thumbnail")
+        }
+        val semaphore =
+            if (mimeType.isVideo) remoteVideoThumbnailSemaphore else remoteThumbnailSemaphore
+        return semaphore.withPermit {
+            when {
+                mimeType.isImage -> {
+                    if (attributes.size() > MAX_VAULT_IMAGE_SIZE) {
+                        return@withPermit null
+                    }
+                    val buffer = Buffer()
+                    val inputStream = path.newInputStream()
+                    try {
+                        val bytes = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val size = inputStream.read(bytes)
+                            if (size == -1) {
+                                break
+                            }
+                            buffer.write(bytes, 0, size)
+                        }
+                    } finally {
+                        inputStream.close()
+                    }
+                    SourceResult(
+                        ImageSource(buffer, options.context), mimeType.value, path.dataSource
+                    )
+                }
+                mimeType.value == MIME_TYPE_MP3 && path.name.endsWith(".mp3", true) -> {
+                    val inputStream = path.newInputStream()
+                    val cover = try {
+                        Id3CoverReader.read(inputStream)
+                    } finally {
+                        inputStream.close()
+                    } ?: return@withPermit null
+                    SourceResult(
+                        ImageSource(Buffer().write(cover), options.context), null, path.dataSource
+                    )
+                }
+                mimeType.isMedia -> fetchContent(false)
+                else -> null
+            }
+        }
     }
 
     // Podjebfiles: use the cheapest way to get a thumbnail, and only do it once for a file.
@@ -310,6 +369,7 @@ class PathAttributesFetcher(
         private const val MAX_REMOTE_THUMBNAIL_COUNT = 3
         private const val NEXTCLOUD_PREVIEW_SIZE = 512
         private const val MIME_TYPE_MP3 = "audio/mpeg"
+        private const val MAX_VAULT_IMAGE_SIZE = 32 * 1024 * 1024
 
         private val remoteThumbnailSemaphore = Semaphore(MAX_REMOTE_THUMBNAIL_COUNT)
         private val remoteVideoThumbnailSemaphore = Semaphore(1)

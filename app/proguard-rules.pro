@@ -48,6 +48,11 @@
 -keep class org.bouncycastle.jcajce.provider.** { *; }
 -keep class org.bouncycastle.jce.provider.** { *; }
 
+# Cryptomator
+-keep class org.cryptomator.cryptolib.common.MasterkeyFile { *; }
+-keep class org.cryptomator.cryptolib.common.MasterkeyFile$* { *; }
+-dontwarn org.cryptomator.**
+
 # SMBJ
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**

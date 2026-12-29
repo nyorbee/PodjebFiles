@@ -8,7 +8,7 @@ The camera is only used when you scan a Nextcloud QR code. The picture is proces
 
 Thumbnails of remote files are kept in the app's cache on your device. You can delete them with *Clear cache* in Android's app settings.
 
-Server addresses, logins, passwords and settings are stored on your device. Android's own backup, if you have it turned on, may include the app's data. If you export your settings, the file contains them all, including passwords, encrypted with the password you choose. It is only saved where you tell the app to.
+Server addresses, logins, passwords and settings are stored on your device. The app is excluded from Android's own backup to your Google account. Passwords of Cryptomator vaults are only stored if you ask for it, encrypted with a key that can't leave the device. If you export your settings, the file contains them all, including passwords, encrypted with the password you choose. It is only saved where you tell the app to.
 
 Podjebfiles is based on [Material Files](https://github.com/zhanghai/MaterialFiles) by Hai Zhang.
 

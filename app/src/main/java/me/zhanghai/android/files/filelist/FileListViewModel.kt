@@ -17,6 +17,8 @@ import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
 import me.zhanghai.android.files.provider.archive.archiveRefresh
 import me.zhanghai.android.files.provider.archive.isArchivePath
+import me.zhanghai.android.files.provider.cryptomator.cryptomatorRefresh
+import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 import me.zhanghai.android.files.util.CloseableLiveData
 import me.zhanghai.android.files.util.Stateful
 import me.zhanghai.android.files.util.valueCompat
@@ -39,6 +41,10 @@ class FileListViewModel : ViewModel() {
     val currentPathLiveData = trailLiveData.map { it.currentPath }
     val currentPath: Path
         get() = currentPathLiveData.valueCompat
+
+    /** So that we only ask once for each of them. */
+    var handledVaultException: Throwable? = null
+    val offeredVaultDirectories = mutableSetOf<Path>()
 
     private val _searchStateLiveData = MutableLiveData(SearchState(false, ""))
     val searchStateLiveData: LiveData<SearchState> = _searchStateLiveData
@@ -72,6 +78,8 @@ class FileListViewModel : ViewModel() {
         val path = currentPath
         if (path.isArchivePath) {
             path.archiveRefresh()
+        } else if (path.isCryptomatorPath) {
+            path.cryptomatorRefresh()
         }
         _fileListLiveData.reload()
     }

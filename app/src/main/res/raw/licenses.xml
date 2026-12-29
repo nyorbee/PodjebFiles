@@ -258,4 +258,18 @@
         <copyright>Copyright 2003 The Apache Software Foundation</copyright>
         <license>Apache Software License 2.0</license>
     </notice>
+
+    <notice>
+        <name>CryptoLib</name>
+        <url>https://github.com/cryptomator/cryptolib</url>
+        <copyright>Copyright 2016 Sebastian Stenzel and others</copyright>
+        <license>GNU Affero General Public License 3.0</license>
+    </notice>
+
+    <notice>
+        <name>Gson</name>
+        <url>https://github.com/google/gson</url>
+        <copyright>Copyright 2008 Google Inc.</copyright>
+        <license>Apache Software License 2.0</license>
+    </notice>
 </notices>

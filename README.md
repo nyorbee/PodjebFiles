@@ -41,6 +41,16 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 ### File list
 - **Whole file names** – names wrap instead of being cut. Settings → Interface → *Lines for a file name in the list*: 1 line, up to 2, up to 3 or the whole name (default). With 1 line, the original shortening / scrolling options apply.
 
+### Cryptomator vaults (read-only)
+- **Open vaults in the app** – on the phone, Nextcloud, SFTP or a network drive. Go to the folder of the vault, or use *Add storage → Cryptomator vault*. Files can be viewed, played and copied out, but not changed yet.
+- **Password** – entered each time, or remembered if you tick it. A remembered password is encrypted with a key that can't leave the phone.
+- Files are decrypted on the phone, and thumbnails from a vault are only kept in memory. The encryption itself is done by [CryptoLib](https://github.com/cryptomator/cryptolib) from the authors of Cryptomator.
+- This isn't an official app of Cryptomator.
+
+### Security
+- **SFTP** – the app remembers the key of each server, and refuses to connect when it changes.
+- **Android's backup** – settings with passwords are no longer copied to your Google account. Use the encrypted export instead.
+
 ### Backup of settings
 - **Export and import** – Settings → Backup. Servers with passwords, bookmarks and all options in one file, encrypted with your password (AES-256). Folders added as *External storage* need to be added again on another phone.
 

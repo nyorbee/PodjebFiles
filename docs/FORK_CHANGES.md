@@ -46,6 +46,9 @@ Checklist for merging a new Material Files release: everything here must still b
 | Separate switches for remote audio (key `key_read_remote_media_for_thumbnail`) and video (key `key_read_remote_video_for_thumbnail`, 1.2.1), both default off | `RemoteThumbnailExtensions.kt`, `FileItemExtensions.kt`, `PathAttributesFetcher.kt`, `Settings.kt`, `xml/settings.xml` |
 | Safe WebDAV uploads (1.3): known size, check of the stored size, parts of 10 MB on Nextcloud, nothing stored after cancelling, date kept on Nextcloud | `UploadOutputStream.kt`, `WebDavUploader.kt`, `NextcloudUrls.kt`, `AbortableOutputStream.kt`, `Client.kt`, `FileByteChannel.kt`, `ForeignCopyMove.kt`, `WebDavCopyMove.kt` |
 | Encrypted export and import of settings (1.3) | `SettingsBackup.kt`, `SettingsBackupFile.kt`, `BackupPasswordDialogFragment.kt`, `backup_password_dialog.xml`, `SettingsPreferenceFragment.kt`, `AppUpgrader.kt`, `xml/settings.xml` |
+| Cryptomator vaults, read-only (1.4) | `provider/cryptomator/*`, `VaultPasswordDialog*.kt`, `OpenVaultDialogFragment.kt`, `CryptomatorVault.kt`, `AddCryptomatorVault*.kt`, `EditCryptomatorVault*.kt`, `FileListFragment.kt`, `PathExtensions.kt`, `TrailData.kt`, `PathAttributesFetcher.kt`, `proguard-rules.pro` |
+| SFTP host keys are remembered and checked (1.4) | `SftpHostKeys.kt`, `sftp/client/Client.kt`, `EditSftpServerViewModel.kt` |
+| No backup by Android (1.4) | `AndroidManifest.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |
 
 ## Test checklist
@@ -59,4 +62,7 @@ Checklist for merging a new Material Files release: everything here must still b
 - [ ] Add WebDAV server → scan the QR code of a Nextcloud app password, in portrait; deny the camera permission once
 - [ ] Copy a small and a large (over 100 MB) file to Nextcloud: size and date are right; cancel a large one: no file is left
 - [ ] Export settings, remove a server, import: wrong password is refused, then everything is back
+- [ ] Cryptomator: wrong password is refused, files open, a film can be seeked, locking works, remembered password survives a restart
+- [ ] SFTP still connects
+- [ ] About → licenses opens
 - [ ] Shizuku: Android/data opens

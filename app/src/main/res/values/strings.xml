@@ -777,6 +777,34 @@
         <item>Up to 3 lines</item>
         <item>Whole name</item>
     </string-array>
+    <string name="vault_password_title">Unlock vault</string>
+    <string name="vault_password_message_format">Enter the password of the Cryptomator vault “%1$s”.</string>
+    <string name="vault_password">Password</string>
+    <string name="vault_remember_password">Remember the password on this phone</string>
+    <string name="vault_remember_password_error">The password couldn’t be saved. The vault is unlocked, but you’ll need to enter it again next time.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_unlocking">Reading the vault and checking the password…</string>
+    <string name="vault_lock">Lock vault</string>
+    <string name="vault_locked">Vault locked</string>
+    <string name="vault_forget_password">Forget saved password</string>
+    <string name="vault_password_forgotten">Saved password removed</string>
+    <string name="vault_open_title">Cryptomator vault</string>
+    <string name="vault_open_message">There is an encrypted vault in this folder. Its files can be viewed and copied, but not changed yet.</string>
+    <string name="vault_open">Open</string>
+    <string name="vault_open_and_add">Open and add to list</string>
+    <string name="vault_error_locked">The vault is locked. Refresh to enter the password.</string>
+    <string name="vault_error_password">Wrong password</string>
+    <string name="vault_error_not_vault">There is no Cryptomator vault in this folder. Choose the folder that contains vault.cryptomator.</string>
+    <string name="vault_error_old_format">This vault has an old format. Open it once in the Cryptomator app on a computer to upgrade it.</string>
+    <string name="vault_error_hub">Vaults managed by Cryptomator Hub aren’t supported</string>
+    <string name="vault_error_damaged">The vault is damaged, or its configuration was changed</string>
+    <string name="vault_error_unknown">This type of vault isn’t supported</string>
+    <string name="error_server_host_key">The server has a different key than before. Someone might be pretending to be it, so the app hasn’t connected. If you reinstalled or changed the server yourself, edit it in the list and connect again.</string>
+    <string name="storage_add_storage_vault">Cryptomator vault</string>
+    <string name="storage_add_vault_hint">Go to the folder that contains vault.cryptomator, and select it</string>
+    <string name="storage_add_vault_checking">Checking the folder…</string>
+    <string name="storage_add_vault_done">Vault added to the list</string>
+    <string name="storage_edit_vault_title">Edit vault</string>
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_export_title">Export settings</string>
     <string name="settings_backup_export_summary">Servers with passwords, bookmarks and all options, in an encrypted file</string>

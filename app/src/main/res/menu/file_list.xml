@@ -94,6 +94,13 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_lock_vault"
+        android:orderInCategory="100"
+        android:title="@string/vault_lock"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_select_all"
         android:alphabeticShortcut="a"
         android:orderInCategory="100"

@@ -48,6 +48,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import coil.imageLoader
 import com.leinardi.android.speeddial.SpeedDialView
 import java8.nio.file.Path
 import java8.nio.file.Paths
@@ -71,6 +72,8 @@ import me.zhanghai.android.files.file.extension
 import me.zhanghai.android.files.file.fileProviderUri
 import me.zhanghai.android.files.file.isApk
 import me.zhanghai.android.files.file.isImage
+import me.zhanghai.android.files.fileaction.VaultPasswordDialogActivity
+import me.zhanghai.android.files.fileaction.VaultPasswordDialogFragment
 import me.zhanghai.android.files.filejob.FileJobService
 import me.zhanghai.android.files.filelist.FileSortOptions.By
 import me.zhanghai.android.files.filelist.FileSortOptions.Order
@@ -81,8 +84,15 @@ import me.zhanghai.android.files.navigation.NavigationFragment
 import me.zhanghai.android.files.navigation.NavigationRootMapLiveData
 import me.zhanghai.android.files.provider.archive.createArchiveRootPath
 import me.zhanghai.android.files.provider.archive.isArchivePath
+import me.zhanghai.android.files.provider.cryptomator.CryptomatorVaults
+import me.zhanghai.android.files.provider.cryptomator.VaultCryptor
+import me.zhanghai.android.files.provider.cryptomator.VaultPasswordRequiredException
+import me.zhanghai.android.files.provider.cryptomator.createCryptomatorRootPath
+import me.zhanghai.android.files.provider.cryptomator.cryptomatorVaultDirectory
+import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.settings.Settings
+import me.zhanghai.android.files.storage.CryptomatorVault
 import me.zhanghai.android.files.terminal.Terminal
 import me.zhanghai.android.files.ui.AppBarLayoutExpandHackListener
 import me.zhanghai.android.files.ui.CoordinatorAppBarLayout
@@ -134,6 +144,7 @@ import me.zhanghai.android.files.viewer.image.ImageViewerActivity
 
 class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.Listener,
     ConfirmReplaceFileDialogFragment.Listener, OpenApkDialogFragment.Listener,
+    OpenVaultDialogFragment.Listener,
     ConfirmDeleteFilesDialogFragment.Listener, CreateArchiveDialogFragment.Listener,
     RenameFileDialogFragment.Listener, CreateFileDialogFragment.Listener,
     CreateDirectoryDialogFragment.Listener, NavigateToPathDialogFragment.Listener,
@@ -442,6 +453,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         updateViewSortMenuItems()
         updateSelectAllMenuItem()
         updateShowHiddenFilesMenuItem()
+        updateLockVaultMenuItem()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -507,6 +519,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             }
             R.id.action_navigate_to -> {
                 showNavigateToPathDialog()
+                true
+            }
+            R.id.action_lock_vault -> {
+                lockVault()
                 true
             }
             R.id.action_refresh -> {
@@ -579,6 +595,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     }
 
     private fun onCurrentPathChanged(path: Path) {
+        updateLockVaultMenuItem()
         updateOverlayToolbar()
         updateBottomToolbar()
     }
@@ -607,7 +624,16 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             if (hasFiles) {
                 showToast(message ?: details)
             } else {
-                binding.errorText.text = if (message != null) "$message\n\n$details" else details
+                binding.errorText.text = when {
+                    throwable is VaultPasswordRequiredException -> message
+                    message != null -> "$message\n\n$details"
+                    else -> details
+                }
+            }
+            if (throwable is VaultPasswordRequiredException
+                && throwable !== viewModel.handledVaultException) {
+                viewModel.handledVaultException = throwable
+                unlockVault(throwable.vaultDirectory)
             }
         }
         binding.emptyView.fadeToVisibilityUnsafe(stateful is Success && !hasFiles)
@@ -619,7 +645,64 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         }
         if (stateful is Success) {
             viewModel.pendingState?.let { layoutManager.onRestoreInstanceState(it) }
+            if (!isSearching) {
+                maybeOfferVault(files!!)
+            }
         }
+    }
+
+    private fun unlockVault(vaultDirectory: Path) {
+        val viewModel = viewModel
+        startActivitySafe(
+            VaultPasswordDialogActivity::class.createIntent().putArgs(
+                VaultPasswordDialogFragment.Args(vaultDirectory) { successful ->
+                    if (successful) {
+                        // This is called from another activity.
+                        Handler(Looper.getMainLooper()).post { viewModel.reload() }
+                    }
+                }
+            )
+        )
+    }
+
+    private fun maybeOfferVault(files: List<FileItem>) {
+        if (viewModel.pickOptions != null) {
+            return
+        }
+        val path = currentPath
+        if (path in viewModel.offeredVaultDirectories
+            || files.none { it.path.parent == path && it.isVaultConfigFile }) {
+            return
+        }
+        viewModel.offeredVaultDirectories.add(path)
+        OpenVaultDialogFragment.show(path, this)
+    }
+
+    private val FileItem.isVaultConfigFile: Boolean
+        get() = !attributes.isDirectory && name == VaultCryptor.CONFIG_FILE_NAME
+
+    override fun openVault(vaultDirectory: Path, addToStorages: Boolean) {
+        if (addToStorages) {
+            CryptomatorVault.addIfMissing(vaultDirectory)
+        }
+        navigateTo(vaultDirectory.createCryptomatorRootPath())
+    }
+
+    private fun lockVault() {
+        val vaultDirectory = currentPath.cryptomatorVaultDirectory
+        CryptomatorVaults.lock(vaultDirectory)
+        // Don't keep decrypted thumbnails.
+        requireContext().imageLoader.memoryCache?.clear()
+        viewModel.offeredVaultDirectories.add(vaultDirectory)
+        navigateTo(vaultDirectory.parent ?: vaultDirectory)
+        showToast(R.string.vault_locked)
+    }
+
+    private fun updateLockVaultMenuItem() {
+        if (!this::menuBinding.isInitialized) {
+            return
+        }
+        menuBinding.lockVaultItem.isVisible = currentPath.isCryptomatorPath
     }
 
     private fun getSubtitle(files: List<FileItem>): String {
@@ -1225,6 +1308,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
             navigateTo(file.listablePath)
             return
         }
+        if (file.isVaultConfigFile) {
+            file.path.parent?.let { OpenVaultDialogFragment.show(it, this) }
+            return
+        }
         openFileWithIntent(file, false)
     }
 
@@ -1720,7 +1807,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         val sortDirectoriesFirstItem: MenuItem,
         val viewSortPathSpecificItem: MenuItem,
         val selectAllItem: MenuItem,
-        val showHiddenFilesItem: MenuItem
+        val showHiddenFilesItem: MenuItem,
+        val lockVaultItem: MenuItem
     ) {
         companion object {
             fun inflate(menu: Menu, inflater: MenuInflater): MenuBinding {
@@ -1736,7 +1824,8 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
                     menu.findItem(R.id.action_sort_directories_first),
                     menu.findItem(R.id.action_view_sort_path_specific),
                     menu.findItem(R.id.action_select_all),
-                    menu.findItem(R.id.action_show_hidden_files)
+                    menu.findItem(R.id.action_show_hidden_files),
+                    menu.findItem(R.id.action_lock_vault)
                 )
             }
         }
