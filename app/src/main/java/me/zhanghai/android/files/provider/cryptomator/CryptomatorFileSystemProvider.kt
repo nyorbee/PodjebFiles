@@ -45,6 +45,7 @@ import me.zhanghai.android.files.provider.common.WatchServicePathObservable
 import me.zhanghai.android.files.provider.common.decodedPathByteString
 import me.zhanghai.android.files.provider.common.decodedQueryByteString
 import me.zhanghai.android.files.provider.common.isSameFile
+import me.zhanghai.android.files.provider.common.SequentialWriteByteChannel
 import me.zhanghai.android.files.provider.common.newByteChannel
 import me.zhanghai.android.files.provider.common.newInputStream
 import me.zhanghai.android.files.provider.common.toAccessModes
@@ -165,7 +166,12 @@ object CryptomatorFileSystemProvider : FileSystemProvider(), PathObservableProvi
             throw UnsupportedOperationException(attributes.contentToString())
         }
         if (openOptions.write) {
-            return VaultWriteByteChannel(newOutputStream(file, openOptions))
+            if (openOptions.read) {
+                throw FileSystemException(
+                    file.toString(), null, "Files in a vault can only be written as a whole"
+                )
+            }
+            return SequentialWriteByteChannel(newOutputStream(file, openOptions))
         }
         val reader = file.fileSystem.reader
         return VaultByteChannel(reader.getContentPath(file).newByteChannel(), reader.cryptor)

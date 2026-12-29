@@ -280,6 +280,7 @@
     <string name="file_open_progress_preparing">Przygotowywanie…</string>
     <string name="file_open_progress_message_format">%1$d%% – %2$s z %3$s</string>
     <string name="file_open_progress_hide">Ukryj</string>
+    <string name="file_provider_write_error_format">Nie zapisano „%1$s”: %2$s</string>
     <string name="file_install_apk_from_background_title_format">„%1$s” jest gotowy do zainstalowania</string>
     <string name="file_install_apk_from_background_text">Kliknij, aby zainstalować</string>
     <string name="file_open_from_background_title_format">„%1$s” jest gotowy do otwarcia</string>

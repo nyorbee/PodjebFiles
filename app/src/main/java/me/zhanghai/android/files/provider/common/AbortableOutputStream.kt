@@ -15,5 +15,8 @@ abstract class AbortableOutputStream : OutputStream() {
 }
 
 fun OutputStream.abortIfSupported() {
-    (this as? AbortableOutputStream)?.abort()
+    when (this) {
+        is AbortableOutputStream -> abort()
+        is DelegateOutputStream -> outputStream.abortIfSupported()
+    }
 }

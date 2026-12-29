@@ -49,6 +49,7 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 ### Cryptomator vaults
 - **Open vaults in the app** – on the phone, Nextcloud, SFTP or a network drive. Go to the folder of the vault, or use *Add storage → Cryptomator vault*. Add, view, play, edit, rename, move and delete files as in any other folder.
 - **Automatic locking** – after a number of minutes without use that you choose, or never. See *Settings → Cryptomator vaults*.
+- **Edit in other apps** – text editors and office apps can save directly to a vault or a server. The vault isn't locked automatically while such a file is open.
 - **Careful with your files** – written files only replace old ones when they are complete, and changes are ordered so that a lost connection doesn't make files unreachable. Still, keep a backup of important vaults.
 - **Password** – entered each time, or remembered if you tick it, optionally with a fingerprint. A remembered password is encrypted with a key that can't leave the phone.
 - Files are decrypted on the phone, and thumbnails from a vault are only kept in memory. The encryption itself is done by [CryptoLib](https://github.com/cryptomator/cryptolib) from the authors of Cryptomator.

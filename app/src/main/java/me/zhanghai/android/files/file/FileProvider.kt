@@ -25,6 +25,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
+import android.widget.Toast
 import java8.nio.channels.SeekableByteChannel
 import java8.nio.file.AccessDeniedException
 import java8.nio.file.FileSystemException
@@ -35,21 +36,31 @@ import java8.nio.file.Path
 import java8.nio.file.Paths
 import java8.nio.file.StandardOpenOption
 import me.zhanghai.android.files.BuildConfig
+import me.zhanghai.android.files.R
+import me.zhanghai.android.files.app.application
 import me.zhanghai.android.files.app.storageManager
 import me.zhanghai.android.files.compat.ProxyFileDescriptorCallbackCompat
 import me.zhanghai.android.files.compat.openProxyFileDescriptorCompat
 import me.zhanghai.android.files.provider.common.InvalidFileNameException
 import me.zhanghai.android.files.provider.common.IsDirectoryException
+import me.zhanghai.android.files.provider.common.SequentialWriteByteChannel
+import me.zhanghai.android.files.provider.common.WriteBackByteChannel
 import me.zhanghai.android.files.provider.common.force
 import me.zhanghai.android.files.provider.common.getLastModifiedTime
 import me.zhanghai.android.files.provider.common.isForceable
 import me.zhanghai.android.files.provider.common.newByteChannel
+import me.zhanghai.android.files.provider.common.newOutputStream
 import me.zhanghai.android.files.provider.common.size
+import me.zhanghai.android.files.provider.cryptomator.CryptomatorVaults
+import me.zhanghai.android.files.provider.cryptomator.cryptomatorVaultDirectory
+import me.zhanghai.android.files.provider.cryptomator.isCryptomatorPath
 import me.zhanghai.android.files.provider.document.documentUri
 import me.zhanghai.android.files.provider.document.isDocumentPath
 import me.zhanghai.android.files.provider.linux.isLinuxPath
 import me.zhanghai.android.files.provider.linux.syscall.SyscallException
+import me.zhanghai.android.files.provider.webdav.isWebDavPath
 import me.zhanghai.android.files.util.hasBits
+import me.zhanghai.android.files.util.showToast
 import me.zhanghai.android.files.util.withoutPenaltyDeathOnNetwork
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -57,10 +68,35 @@ import java.io.InterruptedIOException
 import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.channels.ClosedByInterruptException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class FileProvider : ContentProvider() {
     private lateinit var callbackThread: HandlerThread
     private lateinit var callbackHandler: Handler
+
+    // Podjebfiles: files are sent to a server only after they were closed by the other app. Until
+    // then nobody should see the old file, or the other app would think that somebody changed it.
+    private val pendingWrites = ConcurrentHashMap<String, PendingWrite>()
+
+    /** @param isLong whether the file can stay open for as long as the user is editing it */
+    private class PendingWrite(private val isLong: Boolean) {
+        val released = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+
+        fun await() {
+            // Closing a file is only reported to us a moment later.
+            val releaseTimeoutMillis = if (isLong) 200L else 2000L
+            if (released.await(releaseTimeoutMillis, TimeUnit.MILLISECONDS)) {
+                finished.await(15, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    private fun awaitPendingWrite(uri: Uri) {
+        pendingWrites[uri.toString()]?.await()
+    }
 
     override fun onCreate(): Boolean {
         callbackThread = HandlerThread("FileProvider.CallbackThread")
@@ -104,6 +140,7 @@ class FileProvider : ContentProvider() {
                     values += path.fileName.toString()
                 }
                 OpenableColumns.SIZE -> {
+                    awaitPendingWrite(uri)
                     val size = try {
                         path.size()
                     } catch (e: IOException) {
@@ -128,7 +165,18 @@ class FileProvider : ContentProvider() {
                     columns += column
                     values += MimeType.guessFromPath(path.toString()).value
                 }
+                // Podjebfiles: DocumentFile.canWrite() in other apps depends on this, and editors open
+                // the file as read-only without it.
+                DocumentsContract.Document.COLUMN_FLAGS -> {
+                    columns += column
+                    values += if (path.isWritableForOthers) {
+                        DocumentsContract.Document.FLAG_SUPPORTS_WRITE
+                    } else {
+                        0
+                    }
+                }
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED -> {
+                    awaitPendingWrite(uri)
                     val lastModified = try {
                         path.getLastModifiedTime().toMillis()
                     } catch (e: IOException) {
@@ -144,6 +192,15 @@ class FileProvider : ContentProvider() {
             addRow(values)
         }
     }
+
+    private val Path.isWritableForOthers: Boolean
+        get() =
+            if (isLinuxPath) {
+                toFile().canWrite()
+            } else {
+                // Pipes on older versions can only be read.
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !fileSystem.isReadOnly
+            }
 
     private fun getDefaultProjection(): Array<String> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -192,7 +249,24 @@ class FileProvider : ContentProvider() {
         if (path.canOpenDirectly(modeBits)) {
             return ParcelFileDescriptor.open(path.toFile(), modeBits)
         }
+        awaitPendingWrite(uri)
         val options = modeBits.toOpenOptions()
+        // Podjebfiles: write the file as a whole when possible, because then a lost connection
+        // leaves the old file on servers and in vaults that support it.
+        if (options.contains(StandardOpenOption.WRITE)) {
+            val isTruncated = options.contains(StandardOpenOption.TRUNCATE_EXISTING)
+            if (isTruncated && !options.contains(StandardOpenOption.READ)) {
+                return openFileForWriting(uri, path, modeBits) {
+                    SequentialWriteByteChannel(path.newOutputStream(*options.toTypedArray()))
+                }
+            }
+            // Office apps like to change parts of a file.
+            if (path.isWebDavPath || path.isCryptomatorPath) {
+                return openFileForWriting(uri, path, modeBits) {
+                    WriteBackByteChannel(path, isTruncated, context!!.cacheDir)
+                }
+            }
+        }
         val channel = try {
             // Strict mode thread policy is passed through binder, but some apps (notably music
             // players) like to open file on their main thread.
@@ -208,6 +282,65 @@ class FileProvider : ContentProvider() {
             )
         } catch (e: IOException) {
             throw e.toFileNotFoundException()
+        }
+    }
+
+    @Throws(FileNotFoundException::class)
+    private fun openFileForWriting(
+        uri: Uri,
+        path: Path,
+        modeBits: Int,
+        openChannel: () -> SeekableByteChannel
+    ): ParcelFileDescriptor {
+        val channel = try {
+            StrictMode::class.withoutPenaltyDeathOnNetwork { openChannel() }
+        } catch (e: IOException) {
+            throw e.toFileNotFoundException()
+        }
+        val key = uri.toString()
+        val pendingWrite = PendingWrite(channel is WriteBackByteChannel)
+        pendingWrites[key] = pendingWrite
+        // Don't lock the vault while a document in it is being edited, or it couldn't be saved.
+        val editedVaultDirectory = if (path.isCryptomatorPath) {
+            path.cryptomatorVaultDirectory
+        } else {
+            null
+        }
+        editedVaultDirectory?.let { CryptomatorVaults.startEditing(it) }
+        val finish = {
+            editedVaultDirectory?.let { CryptomatorVaults.finishEditing(it) }
+            pendingWrites.remove(key, pendingWrite)
+            pendingWrite.released.countDown()
+            pendingWrite.finished.countDown()
+        }
+        var successful = false
+        return try {
+            storageManager.openProxyFileDescriptorCompat(
+                // The channel has already handled the other bits.
+                modeBits and ParcelFileDescriptor.MODE_READ_WRITE,
+                ChannelCallback(channel, { pendingWrite.released.countDown() }) { exception ->
+                    finish()
+                    if (exception != null) {
+                        // It's too late to tell the other app.
+                        application.showToast(
+                            application.getString(
+                                R.string.file_provider_write_error_format, path.fileName.toString(),
+                                exception.localizedMessage ?: exception.toString()
+                            ), Toast.LENGTH_LONG
+                        )
+                    }
+                }, callbackHandler
+            ).also { successful = true }
+        } catch (e: IOException) {
+            throw e.toFileNotFoundException()
+        } finally {
+            if (!successful) {
+                finish()
+                when (channel) {
+                    is SequentialWriteByteChannel -> channel.abort()
+                    is WriteBackByteChannel -> channel.abort()
+                }
+            }
         }
     }
 
@@ -253,7 +386,9 @@ class FileProvider : ContentProvider() {
         }
 
     private class ChannelCallback(
-        private val channel: SeekableByteChannel
+        private val channel: SeekableByteChannel,
+        private val onRelease: (() -> Unit)? = null,
+        private val onReleased: ((IOException?) -> Unit)? = null
     ) : ProxyFileDescriptorCallbackCompat() {
         private var offset = 0L
         private var released = false
@@ -338,12 +473,17 @@ class FileProvider : ContentProvider() {
             if (released) {
                 return
             }
+            released = true
+            onRelease?.invoke()
+            var exception: IOException? = null
             try {
                 channel.close()
             } catch (e: IOException) {
                 e.printStackTrace()
+                exception = e
+            } finally {
+                onReleased?.invoke(exception)
             }
-            released = true
         }
 
         private fun IOException.toErrnoException(): ErrnoException {

@@ -86,6 +86,10 @@ object CryptomatorVaults {
         if (timeoutMillis != null) {
             val time = SystemClock.elapsedRealtime()
             for ((vaultDirectory, vault) in vaults) {
+                if (isEditing(vaultDirectory)) {
+                    vault.lastUsedTime = time
+                    continue
+                }
                 if (time - vault.lastUsedTime >= timeoutMillis) {
                     lock(vaultDirectory)
                 }
@@ -93,6 +97,29 @@ object CryptomatorVaults {
         }
         scheduleCheck()
     }
+
+    private val editingCounts = mutableMapOf<Path, Int>()
+
+    /** Another app has opened a file for writing. The vault isn't locked automatically meanwhile. */
+    fun startEditing(vaultDirectory: Path) {
+        synchronized(editingCounts) {
+            editingCounts[vaultDirectory] = (editingCounts[vaultDirectory] ?: 0) + 1
+        }
+    }
+
+    fun finishEditing(vaultDirectory: Path) {
+        synchronized(editingCounts) {
+            val count = (editingCounts[vaultDirectory] ?: 0) - 1
+            if (count > 0) {
+                editingCounts[vaultDirectory] = count
+            } else {
+                editingCounts.remove(vaultDirectory)
+            }
+        }
+    }
+
+    private fun isEditing(vaultDirectory: Path): Boolean =
+        synchronized(editingCounts) { vaultDirectory in editingCounts }
 
     private fun scheduleCheck() {
         handler.removeCallbacks(checkRunnable)

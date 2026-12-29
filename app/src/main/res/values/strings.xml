@@ -241,6 +241,7 @@
     <string name="file_open_progress_preparing">Preparing…</string>
     <string name="file_open_progress_message_format">%1$d%% – %2$s of %3$s</string>
     <string name="file_open_progress_hide">Hide</string>
+    <string name="file_provider_write_error_format">“%1$s” wasn’t saved: %2$s</string>
     <string name="file_install_apk_from_background_title_format">“%1$s” is ready to be installed</string>
     <string name="file_install_apk_from_background_text">Tap to install</string>
     <string name="file_open_from_background_title_format">“%1$s” is ready to be opened</string>
