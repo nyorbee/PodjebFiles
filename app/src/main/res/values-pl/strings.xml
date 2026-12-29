@@ -276,6 +276,10 @@
     <string name="file_open_as_type_video">Wideo</string>
     <string name="file_open_as_type_directory">Katalog</string>
     <string name="file_open_as_type_any">Inne</string>
+    <string name="file_open_progress_title_format">Otwieranie „%1$s”</string>
+    <string name="file_open_progress_preparing">Przygotowywanie…</string>
+    <string name="file_open_progress_message_format">%1$d%% – %2$s z %3$s</string>
+    <string name="file_open_progress_hide">Ukryj</string>
     <string name="file_install_apk_from_background_title_format">„%1$s” jest gotowy do zainstalowania</string>
     <string name="file_install_apk_from_background_text">Kliknij, aby zainstalować</string>
     <string name="file_open_from_background_title_format">„%1$s” jest gotowy do otwarcia</string>

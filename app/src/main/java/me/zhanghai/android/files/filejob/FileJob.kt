@@ -16,6 +16,10 @@ abstract class FileJob {
     internal lateinit var service: FileJobService
         private set
 
+    // Podjebfiles: a connection broken by canceling must not be reported as an error.
+    @Volatile
+    var isCanceled = false
+
     fun runOn(service: FileJobService) {
         this.service = service
         try {
@@ -26,7 +30,9 @@ abstract class FileJob {
             e.printStackTrace()
         } catch (e: Exception) {
             e.printStackTrace()
-            service.showToast(e.toString())
+            if (!isCanceled) {
+                service.showToast(e.toString())
+            }
         } finally {
             service.notificationManager.cancel(id)
         }

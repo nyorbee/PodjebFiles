@@ -379,6 +379,7 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
         Settings.FILE_NAME_ELLIPSIZE.observe(viewLifecycleOwner) { onFileNameEllipsizeChanged(it) }
         Settings.FILE_NAME_LINES.observe(viewLifecycleOwner) { onFileNameLinesChanged(it) }
         viewModel.fileListLiveData.observe(viewLifecycleOwner) { onFileListChanged(it) }
+        OpenFileProgressDialog(requireContext()).observe(viewLifecycleOwner)
         CryptomatorVaults.lockCountLiveData.observe(viewLifecycleOwner, this::onVaultLocked)
         Settings.FILE_LIST_SHOW_HIDDEN_FILES.observe(viewLifecycleOwner) {
             onShowHiddenFilesChanged(it)

@@ -423,7 +423,11 @@ private fun FileJob.postTransferCountNotification(
     postNotification(title, text, null, null, max, progress, indeterminate, true)
 }
 
-private class TransferInfo(scanInfo: ScanInfo, val target: Path?) {
+private class TransferInfo(
+    scanInfo: ScanInfo,
+    val target: Path?,
+    private val progressListener: ((transferredSize: Long, size: Long) -> Unit)? = null
+) {
     var fileCount: Int = scanInfo.fileCount
         private set
     var transferredFileCount = 0
@@ -467,6 +471,7 @@ private class TransferInfo(scanInfo: ScanInfo, val target: Path?) {
 
     fun addToTransferredSize(size: Long) {
         transferredSize += size
+        progressListener?.invoke(transferredSize, this.size)
     }
 
     fun shouldPostNotification(): Boolean {
@@ -484,6 +489,9 @@ private class TransferInfo(scanInfo: ScanInfo, val target: Path?) {
 @Throws(InterruptedIOException::class)
 private fun FileJob.showUserAction(exception: UserActionRequiredException): Boolean =
     try {
+        if (isCanceled) {
+            throw InterruptedIOException()
+        }
         runBlocking {
             suspendCoroutine { continuation ->
                 val userAction = exception.getUserAction(continuation, service)
@@ -507,6 +515,9 @@ private fun FileJob.showErrorDialog(
     neutralButtonText: CharSequence?
 ): ErrorResult =
     try {
+        if (isCanceled) {
+            throw InterruptedIOException()
+        }
         runBlocking {
             suspendCoroutine { continuation ->
                 BackgroundActivityStarter.startActivity(
@@ -1510,6 +1521,23 @@ private fun FileJob.open(
     @StringRes notificationTextRes: Int,
     intentCreator: (Path) -> Intent
 ) {
+    // Podjebfiles: show the progress in the app, because downloading can take a long time.
+    val targetFileName = getTargetFileName(file)
+    OpenFileProgressLiveData.start(id, targetFileName.toString())
+    val targetFile = try {
+        prepareFileToOpen(file, targetFileName)
+    } finally {
+        OpenFileProgressLiveData.hide(id)
+    } ?: return
+    throwIfInterrupted()
+    BackgroundActivityStarter.startActivity(
+        intentCreator(targetFile), getString(notificationTitleFormatRes, targetFileName),
+        getString(notificationTextRes), service
+    )
+}
+
+@Throws(IOException::class)
+private fun FileJob.prepareFileToOpen(file: Path, targetFileName: Path): Path? {
     val isExtract = file.isArchivePath
     val scanInfo = scan(
         file, if (isExtract) {
@@ -1520,18 +1548,13 @@ private fun FileJob.open(
     )
     val cacheDirectory = Paths.get(cacheDirectory.path, "open_cache")
     cacheDirectory.createDirectories()
-    val targetFileName = getTargetFileName(file)
     val targetFile = cacheDirectory.resolveForeign(targetFileName)
-    val transferInfo = TransferInfo(scanInfo, cacheDirectory)
+    val transferInfo = TransferInfo(scanInfo, cacheDirectory) { transferredSize, size ->
+        OpenFileProgressLiveData.update(id, transferredSize, size)
+    }
     val actionAllInfo = ActionAllInfo(replace = true)
     val copied = copy(file, targetFile, isExtract, transferInfo, actionAllInfo)
-    if (!copied) {
-        return
-    }
-    BackgroundActivityStarter.startActivity(
-        intentCreator(targetFile), getString(notificationTitleFormatRes, targetFileName),
-        getString(notificationTextRes), service
-    )
+    return if (copied) targetFile else null
 }
 
 class RenameFileJob(private val path: Path, private val newName: String) : FileJob() {

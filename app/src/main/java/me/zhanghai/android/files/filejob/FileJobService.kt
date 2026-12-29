@@ -68,7 +68,10 @@ class FileJobService : Service() {
 
     private fun cancelJob(id: Int) {
         synchronized(runningJobs) {
-            runningJobs.removeFirst { it.key.id == id }?.value?.cancel(true)
+            runningJobs.removeFirst { it.key.id == id }?.let {
+                it.key.isCanceled = true
+                it.value.cancel(true)
+            }
             updateWakeWifiLockLocked()
         }
     }
