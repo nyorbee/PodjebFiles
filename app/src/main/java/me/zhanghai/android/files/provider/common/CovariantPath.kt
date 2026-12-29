@@ -37,9 +37,9 @@ interface CovariantPath<T : CovariantPath<T>> : Path {
     @Throws(IOException::class)
     override fun toRealPath(vararg options: LinkOption): T
 
-    override fun iterator(): MutableIterator<Path> {
-        throw UnsupportedOperationException()
-    }
+    // Podjebfiles: java8.nio.file.Files needs this, for example in createDirectories().
+    override fun iterator(): MutableIterator<Path> =
+        names.mapTo(mutableListOf<Path>()) { it }.iterator()
 
     val names: Iterable<T>
 }

@@ -22,7 +22,7 @@ android {
         targetSdk 36
         // Podjebfiles: own version numbers. UPSTREAM_VERSION_CODE is the versionCode of the Material
         // Files version we are based on, and is what AppUpgrader.kt compares against.
-        versionCode 110
+        versionCode 111
         versionName '1.5 (Material Files 1.7.5)'
         buildConfigField 'int', 'UPSTREAM_VERSION_CODE', '40'
         resValue 'string', 'app_version', versionName + ' (' + versionCode + ')'

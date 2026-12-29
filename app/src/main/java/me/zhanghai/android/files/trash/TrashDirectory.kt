@@ -18,6 +18,7 @@ import java8.nio.file.SimpleFileVisitor
 import java8.nio.file.StandardCopyOption
 import java8.nio.file.StandardOpenOption
 import java8.nio.file.attribute.BasicFileAttributes
+import me.zhanghai.android.files.provider.common.createDirectories
 import java.io.IOException
 import java.net.URI
 import java.util.UUID
@@ -69,8 +70,8 @@ class TrashDirectory(private val volumeDirectory: Path) {
             path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS
         )
         synchronized(lock) {
-            createDirectories(filesDirectory)
-            createDirectories(infoDirectory)
+            filesDirectory.createDirectories()
+            infoDirectory.createDirectories()
             val noMediaFile = directory.resolve(".nomedia")
             if (!Files.exists(noMediaFile)) {
                 Files.write(noMediaFile, ByteArray(0))
@@ -151,7 +152,7 @@ class TrashDirectory(private val volumeDirectory: Path) {
             val fallbackPath = volumeDirectory.resolve(item.path.fileName)
             var originalPath = item.originalPath ?: fallbackPath
             try {
-                createDirectories(originalPath.parent)
+                originalPath.parent.createDirectories()
             } catch (e: FileSystemException) {
                 // For example, there is a file with the name of the directory now.
                 e.printStackTrace()
@@ -191,7 +192,7 @@ class TrashDirectory(private val volumeDirectory: Path) {
     fun delete(item: TrashItem) {
         val deletingPath = deletingDirectory.resolve(item.id)
         synchronized(lock) {
-            createDirectories(deletingDirectory)
+            deletingDirectory.createDirectories()
             // From now on the item isn't on the list, so that nobody can restore a half of it.
             Files.move(
                 filesDirectory.resolve(item.id), deletingPath, StandardCopyOption.ATOMIC_MOVE
@@ -215,22 +216,6 @@ class TrashDirectory(private val volumeDirectory: Path) {
             }
         }
         return count
-    }
-
-    // Files.createDirectories() doesn't work, because paths in this app aren't iterable.
-    @Throws(IOException::class)
-    private fun createDirectories(directory: Path) {
-        if (Files.isDirectory(directory)) {
-            return
-        }
-        directory.parent?.let { createDirectories(it) }
-        try {
-            Files.createDirectory(directory)
-        } catch (e: FileAlreadyExistsException) {
-            if (!Files.isDirectory(directory)) {
-                throw e
-            }
-        }
     }
 
     /** The directory is only deleted when there is nothing in it. */
