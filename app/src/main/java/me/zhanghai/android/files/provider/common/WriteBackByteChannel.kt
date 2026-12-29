@@ -22,10 +22,13 @@ import java.nio.ByteBuffer
  *
  * The temporary file is deleted as soon as it was opened, so that nobody can find it and nothing is
  * left even if the app is killed.
+ *
+ * @param isAppend whether everything is written to the end of the file, regardless of the position
  */
 class WriteBackByteChannel(
     private val path: Path,
     isTruncated: Boolean,
+    private val isAppend: Boolean,
     temporaryDirectory: File
 ) : SeekableByteChannel {
     private val lock = Any()
@@ -72,7 +75,11 @@ class WriteBackByteChannel(
     override fun write(source: ByteBuffer): Int =
         synchronized(lock) {
             isChanged = true
-            randomAccessFile.channel.write(source)
+            val channel = randomAccessFile.channel
+            if (isAppend) {
+                channel.position(channel.size())
+            }
+            channel.write(source)
         }
 
     @Throws(IOException::class)

@@ -254,16 +254,22 @@ class FileProvider : ContentProvider() {
         // Podjebfiles: write the file as a whole when possible, because then a lost connection
         // leaves the old file on servers and in vaults that support it.
         if (options.contains(StandardOpenOption.WRITE)) {
+            val isAppend = modeBits.hasBits(ParcelFileDescriptor.MODE_APPEND)
+            // Fail now, because it would be too late when the other app has closed the file.
+            if (path.fileSystem.isReadOnly || (isAppend && path.isLinuxPath)) {
+                throw FileNotFoundException("$path can't be opened with mode $mode")
+            }
             val isTruncated = options.contains(StandardOpenOption.TRUNCATE_EXISTING)
             if (isTruncated && !options.contains(StandardOpenOption.READ)) {
                 return openFileForWriting(uri, path, modeBits) {
                     SequentialWriteByteChannel(path.newOutputStream(*options.toTypedArray()))
                 }
             }
-            // Office apps like to change parts of a file.
-            if (path.isWebDavPath || path.isCryptomatorPath) {
+            // Office apps like to change parts of a file, and some editors open a file for appending
+            // and close it at once, to check whether they can write to it.
+            if (isAppend || path.isWebDavPath || path.isCryptomatorPath) {
                 return openFileForWriting(uri, path, modeBits) {
-                    WriteBackByteChannel(path, isTruncated, context!!.cacheDir)
+                    WriteBackByteChannel(path, isTruncated, isAppend, context!!.cacheDir)
                 }
             }
         }
@@ -360,8 +366,8 @@ class FileProvider : ContentProvider() {
     private fun Int.toOpenOptions(): Set<OpenOption> =
         mutableSetOf<OpenOption>().apply {
             // May be "r" for read-only access, "rw" for read and write access, or "rwt" for
-            // read and write access that truncates any existing file.
-            require(!hasBits(ParcelFileDescriptor.MODE_APPEND)) { "mode ${this@toOpenOptions}" }
+            // read and write access that truncates any existing file. Appending is handled in
+            // openFile().
             if (hasBits(ParcelFileDescriptor.MODE_READ_ONLY)
                 || hasBits(ParcelFileDescriptor.MODE_READ_WRITE)) {
                 this += StandardOpenOption.READ
