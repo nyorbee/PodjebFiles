@@ -22,7 +22,9 @@
         android:layout_height="wrap_content"
         android:indeterminate="true"
         android:max="100"
-        app:trackCornerRadius="0dp" />
+        app:indicatorTrackGapSize="0dp"
+        app:trackCornerRadius="0dp"
+        app:trackStopIndicatorSize="0dp" />
 
     <TextView
         android:id="@+id/messageText"

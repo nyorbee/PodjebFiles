@@ -48,7 +48,7 @@ Checklist for merging a new Material Files release: everything here must still b
 | Encrypted export and import of settings (1.3) | `SettingsBackup.kt`, `SettingsBackupFile.kt`, `BackupPasswordDialogFragment.kt`, `backup_password_dialog.xml`, `SettingsPreferenceFragment.kt`, `AppUpgrader.kt`, `xml/settings.xml` |
 | Cryptomator vaults (1.4) | `provider/cryptomator/*`, `VaultPasswordDialog*.kt`, `OpenVaultDialogFragment.kt`, `CryptomatorVault.kt`, `AddCryptomatorVault*.kt`, `EditCryptomatorVault*.kt`, `VaultLockDialogFragment.kt`, `FileListFragment.kt`, `PathExtensions.kt`, `TrailData.kt`, `PathAttributesFetcher.kt`, `proguard-rules.pro` |
 | SFTP host keys are remembered and checked (1.4) | `SftpHostKeys.kt`, `sftp/client/Client.kt`, `EditSftpServerViewModel.kt` |
-| Progress window when a remote file is opened (1.4) | `OpenFileProgressLiveData.kt`, `OpenFileProgressDialog.kt`, `FileJobs.kt` |
+| Progress window when an APK from a server is installed or a file from an archive is opened (1.4) | `FileListFragment.kt`, `OpenFileProgressLiveData.kt`, `OpenFileProgressDialog.kt`, `FileJobs.kt` |
 | No backup by Android (1.4) | `AndroidManifest.xml` |
 | New look (1.4): colored tiles, number of items in local folders, date on the right, separators; side menu with sections that can be collapsed and used space | `TileColors.kt`, `DirectoryItemCounts.kt`, `FileListDividerDecoration.kt`, `FileListAdapter.kt`, `MimeTypeIcon.kt`, `NavigationHeaderItem.kt`, `NavigationListAdapter.kt`, `NavigationItems.kt`, `file_item_list.xml`, `navigation_item.xml`, `navigation_header_item.xml` |
 | Readable server errors | `FileListErrorExtensions.kt`, `FileListFragment.kt` |

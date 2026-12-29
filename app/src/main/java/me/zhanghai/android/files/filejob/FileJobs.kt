@@ -1548,6 +1548,7 @@ private fun FileJob.prepareFileToOpen(file: Path, targetFileName: Path): Path? {
     )
     val cacheDirectory = Paths.get(cacheDirectory.path, "open_cache")
     cacheDirectory.createDirectories()
+    deleteOldApks(cacheDirectory.toFile())
     val targetFile = cacheDirectory.resolveForeign(targetFileName)
     val transferInfo = TransferInfo(scanInfo, cacheDirectory) { transferredSize, size ->
         OpenFileProgressLiveData.update(id, transferredSize, size)
@@ -1555,6 +1556,16 @@ private fun FileJob.prepareFileToOpen(file: Path, targetFileName: Path): Path? {
     val actionAllInfo = ActionAllInfo(replace = true)
     val copied = copy(file, targetFile, isExtract, transferInfo, actionAllInfo)
     return if (copied) targetFile else null
+}
+
+// Podjebfiles: downloaded packages can be large and aren't needed once they are installed.
+private fun deleteOldApks(cacheDirectory: File) {
+    val maxLastModified = System.currentTimeMillis() - 10 * 60 * 1000
+    cacheDirectory.listFiles()?.forEach {
+        if (it.isFile && it.extension.equals("apk", true) && it.lastModified() < maxLastModified) {
+            it.delete()
+        }
+    }
 }
 
 class RenameFileJob(private val path: Path, private val newName: String) : FileJob() {

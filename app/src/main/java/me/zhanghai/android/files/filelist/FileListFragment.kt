@@ -1349,7 +1349,10 @@ class FileListFragment : Fragment(), BreadcrumbLayout.Listener, FileListAdapter.
     override fun installApk(file: FileItem) {
         val path = file.path
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            if (!path.isArchivePath) path.fileProviderUri else null
+            // Podjebfiles: the system installer shows nothing while it reads a file from a server,
+            // so download it with a progress window first. Vaults aren't stored decrypted.
+            val isDownloadNeeded = path.isRemotePath && !path.isCryptomatorPath
+            if (!path.isArchivePath && !isDownloadNeeded) path.fileProviderUri else null
         } else {
             // PackageInstaller only supports file URI before N.
             if (path.isLinuxPath) Uri.fromFile(path.toFile()) else null

@@ -24,7 +24,7 @@ Based on Material Files **1.7.5** (commit [`93c3339`](https://github.com/zhangha
 - **Safe uploads** – the server is told the size of the file, and the stored size is checked in the end. When moving, the original is only deleted after that. Dates of files are kept on Nextcloud.
 - **Large files on Nextcloud** – files over 10 MB are sent in parts, so a short loss of connection only repeats one part, and limits such as 100 MB per request on Cloudflare don't matter.
 - **WebDAV waits longer** – up to 60 seconds for the server to respond instead of 10, for busy home servers.
-- **Progress when opening** – a file from a server is downloaded before it opens, and a window shows how much is done and lets you cancel it.
+- **Progress when installing an APK from a server** – a window shows how much is downloaded and lets you cancel it. The original shows nothing until the system installer has read the file.
 - **Readable server errors** – "The server didn't respond in time" instead of a cut-off `java8.nio.file.FileSystemException…`.
 
 ### Thumbnails of remote files
