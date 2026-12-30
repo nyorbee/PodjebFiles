@@ -507,10 +507,10 @@
     <string name="file_properties_checksum_compare_prefix_match_format">Pasuje do przedrostka sumy kontrolnej %1$s</string>
     <string name="file_properties_checksum_compare_no_match">Nie znaleziono pasującej sumy kontrolnej</string>
     <string name="storage_file_system_root_title">Root</string>
-    <string name="storage_list_title">Pamięć</string>
-    <string name="storage_list_empty">Brak nośników</string>
-    <string name="storage_add_storage_title">Dodaj nośnik</string>
-    <string name="storage_add_storage_document_tree">Zewnętrzny nośnik pamięci</string>
+    <string name="storage_list_title">Lokalizacje</string>
+    <string name="storage_list_empty">Brak lokalizacji</string>
+    <string name="storage_add_storage_title">Dodaj lokalizację</string>
+    <string name="storage_add_storage_document_tree">Lokalizacja zewnętrzna</string>
     <string name="storage_add_storage_ftp_server">Serwer FTP</string>
     <string name="storage_add_storage_sftp_server">Serwer SFTP</string>
     <string name="storage_add_storage_smb_server">Serwer SMB</string>
@@ -523,8 +523,8 @@
     <string name="storage_edit_external_storage_shortcut_root_id">Wolumin pamięci</string>
     <string name="storage_edit_external_storage_shortcut_root_id_error_empty">Podaj wolumin pamięci</string>
     <string name="storage_edit_external_storage_shortcut_path">Ścieżka</string>
-    <string name="storage_add_document_tree_title">Dodaj nośnik zewnętrzny</string>
-    <string name="storage_edit_document_tree_title">Edytuj nośnik zewnętrzny</string>
+    <string name="storage_add_document_tree_title">Dodaj lokalizację zewnętrzną</string>
+    <string name="storage_edit_document_tree_title">Edytuj lokalizację zewnętrzną</string>
     <string name="storage_edit_document_tree_name">Nazwa</string>
     <string name="storage_edit_document_tree_uri">URI</string>
     <string name="storage_edit_document_tree_path">Ścieżka</string>
@@ -644,7 +644,7 @@
     <string name="navigation_section_storages">Lokalizacje</string>
     <string name="navigation_section_directories">Foldery</string>
     <string name="navigation_section_bookmarks">Zakładki</string>
-    <string name="navigation_add_storage">Dodaj nośnik…</string>
+    <string name="navigation_add_storage">Dodaj lokalizację…</string>
     <string name="navigation_standard_directory_alarms">Alarmy</string>
     <string name="navigation_standard_directory_dcim">DCIM</string>
     <string name="navigation_standard_directory_documents">Dokumenty</string>
