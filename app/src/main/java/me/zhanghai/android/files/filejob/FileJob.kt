@@ -34,6 +34,7 @@ abstract class FileJob {
                 service.showToast(e.toString())
             }
         } finally {
+            OpenFileProgressLiveData.hide(id)
             service.notificationManager.cancel(id)
         }
     }

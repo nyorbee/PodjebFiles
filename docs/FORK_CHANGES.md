@@ -49,6 +49,7 @@ Checklist for merging a new Material Files release: everything here must still b
 | Cryptomator vaults (1.4) | `provider/cryptomator/*`, `VaultPasswordDialog*.kt`, `OpenVaultDialogFragment.kt`, `CryptomatorVault.kt`, `AddCryptomatorVault*.kt`, `EditCryptomatorVault*.kt`, `VaultLockDialogFragment.kt`, `FileListFragment.kt`, `PathExtensions.kt`, `TrailData.kt`, `PathAttributesFetcher.kt`, `proguard-rules.pro` |
 | SFTP host keys are remembered and checked (1.4) | `SftpHostKeys.kt`, `sftp/client/Client.kt`, `EditSftpServerViewModel.kt` |
 | Progress window when an APK from a server is installed or a file from an archive is opened (1.4) | `FileListFragment.kt`, `OpenFileProgressLiveData.kt`, `OpenFileProgressDialog.kt`, `FileJobs.kt` |
+| The same window when files are copied, moved, extracted or archived (1.5.2) | `OpenFileProgressLiveData.kt`, `OpenFileProgressDialog.kt`, `FileJobs.kt`, `FileJob.kt` |
 | Files on servers and in vaults can be edited in other apps, unfinished files are not sent (1.4.2) | `FileProvider.kt`, `SequentialWriteByteChannel.kt`, `WriteBackByteChannel.kt`, `AbortableOutputStream.kt`, `CryptomatorVaults.kt` |
 | Trash for files on the phone (1.5) | `trash/*`, `FileJobs.kt`, `FileJobService.kt`, `ConfirmDeleteFilesDialogFragment.kt`, `ConfirmDeleteDialogFragment.kt`, `ImageViewerFragment.kt`, `TrashDaysDialogFragment.kt`, `AppInitializers.kt` |
 | Used space of WebDAV servers in the side menu (1.5) | `ServerQuotas.kt`, `NavigationItems.kt`, `webdav/client/Client.kt`, `PathWebDavExtensions.kt` |

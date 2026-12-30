@@ -389,6 +389,27 @@ private fun FileJob.postTransferSizeNotification(
         progress = progressLong.toInt()
     }
     postNotification(title, text, null, null, max, progress, false, true)
+    // Podjebfiles: also show the progress in the app.
+    OpenFileProgressLiveData.updateTransfer(
+        id, title, if (fileCount == 1) null else "$text · ${getFileName(currentSource)}",
+        transferredSize, size
+    )
+}
+
+/** Podjebfiles: show the progress in the app, and not only in a notification. */
+private fun FileJob.startTransferProgress(
+    sources: List<Path>,
+    target: Path,
+    @StringRes titleOneRes: Int,
+    @PluralsRes titleMultipleRes: Int
+) {
+    val source = sources.singleOrNull()
+    val title = if (source != null) {
+        getString(titleOneRes, getFileName(source), getFileName(target))
+    } else {
+        getQuantityString(titleMultipleRes, sources.size, sources.size, getFileName(target))
+    }
+    OpenFileProgressLiveData.startTransfer(id, title)
 }
 
 private fun FileJob.postTransferCountNotification(
@@ -632,6 +653,10 @@ class ArchiveFileJob(
 ) : FileJob() {
     @Throws(IOException::class)
     override fun run() {
+        startTransferProgress(
+            sources, archiveFile, R.string.file_job_archive_notification_title_one_format,
+            R.plurals.file_job_archive_notification_title_multiple_format
+        )
         val scanInfo = scan(sources, R.plurals.file_job_archive_scan_notification_title_format)
         val channel = archiveFile.newByteChannel(
             StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE
@@ -749,6 +774,17 @@ class CopyFileJob(private val sources: List<Path>, private val targetDirectory: 
     @Throws(IOException::class)
     override fun run() {
         val isExtract = sources.all { it.isArchivePath }
+        startTransferProgress(
+            sources, targetDirectory, if (isExtract) {
+                R.string.file_job_extract_notification_title_one_format
+            } else {
+                R.string.file_job_copy_notification_title_one_format
+            }, if (isExtract) {
+                R.plurals.file_job_extract_notification_title_multiple_format
+            } else {
+                R.plurals.file_job_copy_notification_title_multiple_format
+            }
+        )
         val scanInfo = scan(
             sources, if (isExtract) {
                 R.plurals.file_job_extract_scan_notification_title_format
@@ -1179,6 +1215,10 @@ private fun FileJob.postDeleteNotification(transferInfo: TransferInfo, currentPa
 class MoveFileJob(private val sources: List<Path>, private val targetDirectory: Path) : FileJob() {
     @Throws(IOException::class)
     override fun run() {
+        startTransferProgress(
+            sources, targetDirectory, R.string.file_job_move_notification_title_one_format,
+            R.plurals.file_job_move_notification_title_multiple_format
+        )
         val sourcesToMove = mutableListOf<Path>()
         for (source in sources) {
             val target = targetDirectory.resolveForeign(source.fileName)

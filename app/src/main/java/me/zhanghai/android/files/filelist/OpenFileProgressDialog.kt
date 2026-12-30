@@ -21,7 +21,7 @@ import me.zhanghai.android.files.filejob.OpenFileProgress
 import me.zhanghai.android.files.filejob.OpenFileProgressLiveData
 import me.zhanghai.android.files.util.layoutInflater
 
-/** Shows that a file is being downloaded before it can be opened. */
+/** Shows that a file is being downloaded before it can be opened, or that files are transferred. */
 class OpenFileProgressDialog(private val context: Context) : DefaultLifecycleObserver {
     private val handler = Handler(Looper.getMainLooper())
 
@@ -51,10 +51,12 @@ class OpenFileProgressDialog(private val context: Context) : DefaultLifecycleObs
             return
         }
         // Don't flash the dialog for files that are ready at once.
+        val showDelayMillis =
+            if (progress.title != null) TRANSFER_SHOW_DELAY_MILLIS else SHOW_DELAY_MILLIS
         val delayMillis =
-            progress.startTimeMillis + SHOW_DELAY_MILLIS - System.currentTimeMillis()
+            progress.startTimeMillis + showDelayMillis - System.currentTimeMillis()
         if (dialog == null && delayMillis > 0) {
-            handler.postDelayed(showRunnable, delayMillis.coerceAtMost(SHOW_DELAY_MILLIS))
+            handler.postDelayed(showRunnable, delayMillis.coerceAtMost(showDelayMillis))
         } else {
             showOrUpdate()
         }
@@ -64,17 +66,23 @@ class OpenFileProgressDialog(private val context: Context) : DefaultLifecycleObs
         val progress = progress ?: return
         val binding = binding ?: OpenFileProgressDialogBinding.inflate(context.layoutInflater)
             .also { this.binding = it }
-        val title = context.getString(R.string.file_open_progress_title_format, progress.fileName)
+        val title = progress.title
+            ?: context.getString(R.string.file_open_progress_title_format, progress.fileName)
         if (progress.size > 0 && progress.transferredSize > 0) {
             val transferredSize = progress.transferredSize.coerceAtMost(progress.size)
             val percentage = (transferredSize * 100.0 / progress.size).toInt()
             binding.progressIndicator.setProgressCompat(percentage, true)
-            binding.messageText.text = context.getString(
+            val message = context.getString(
                 R.string.file_open_progress_message_format, percentage,
                 transferredSize.asFileSize().formatHumanReadable(context),
                 progress.size.asFileSize().formatHumanReadable(context)
             )
+            binding.messageText.text = listOfNotNull(message, progress.detail).joinToString("\n")
         } else {
+            // The window may have been used for another job before.
+            if (!binding.progressIndicator.isIndeterminate) {
+                binding.progressIndicator.setProgressCompat(0, false)
+            }
             binding.messageText.setText(R.string.file_open_progress_preparing)
         }
         val dialog = dialog
@@ -108,5 +116,8 @@ class OpenFileProgressDialog(private val context: Context) : DefaultLifecycleObs
 
     companion object {
         private const val SHOW_DELAY_MILLIS = 300L
+
+        // Most local files are copied or moved sooner.
+        private const val TRANSFER_SHOW_DELAY_MILLIS = 600L
     }
 }
