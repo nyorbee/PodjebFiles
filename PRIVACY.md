@@ -4,6 +4,10 @@ Podjebfiles does not collect, store or send any personal data to its author. The
 
 The app only connects to the servers you add yourself (FTP, SFTP, SMB, WebDAV) and, when you add an SMB server, looks for servers in your local network.
 
+Android's *All files access* is used to show and manage the files on your device, which is what a file manager is for. Your files only leave the device when you copy or open them on a server that you added, or when you start the built-in FTP server or share them yourself.
+
+The list of installed apps is only read to show the icons and names of apps that files belong to. It is processed on the device and never sent anywhere.
+
 The camera is only used when you scan a Nextcloud QR code. The picture is processed on your device and not saved.
 
 Thumbnails of remote files are kept in the app's cache on your device. You can delete them with *Clear cache* in Android's app settings.
